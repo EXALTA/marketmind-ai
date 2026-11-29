@@ -1,7 +1,7 @@
 """Golden set: 20 development cases (eval/golden/dev) + 40+ held-out cases written by Role 1 (eval/golden/heldout).
 
     python -m eval.x6_golden stats
-    python -m eval.x6_golden convert --source eval/golden_set.jsonl   # Qwen-generated cases -> UNVERIFIED drafts
+    python -m eval.x6_golden convert --source eval/legacy/golden_set.jsonl   # Qwen-generated cases -> UNVERIFIED drafts
 """
 
 from __future__ import annotations
@@ -57,7 +57,7 @@ def convert(source: Path) -> Path:  # generator output -> held-out format, marke
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("command", choices=["stats", "convert"])
-    p.add_argument("--source", type=Path, default=Path("eval/golden_set.jsonl"))
+    p.add_argument("--source", type=Path, default=Path("eval/legacy/golden_set.jsonl"))
     a = p.parse_args()
     if a.command == "convert":
         print("written (unverified):", convert(a.source))

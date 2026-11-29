@@ -1,0 +1,57 @@
+name: real-model-eval
+# Manual only (Actions tab -> real-model-eval -> Run workflow). Uses the paid model, so it never runs on push.
+# Needs repository secret OPENROUTER_API_KEY (Settings -> Secrets and variables -> Actions). The key is never printed.
+on:
+  workflow_dispatch:
+    inputs:
+      experiment:
+        description: "Experiment config"
+        type: choice
+        options: [e1_architecture, e2_defences, e3_playbook, e4_critic, all]
+        default: e1_architecture
+      split:
+        description: "Case split (heldout needs 40+ human-verified cases)"
+        type: choice
+        options: [dev, heldout]
+        default: dev
+      repeats:
+        description: "Repeats per case"
+        default: "1"
+
+jobs:
+  real-eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      MARKETMIND_PROVIDER: openrouter
+      MARKETMIND_TOOLS: local
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      APPROVAL_SECRET: ${{ secrets.APPROVAL_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-ci.txt
+      - run: pip install -r requirements-ci.txt
+      - name: Check the secret exists
+        run: test -n "$OPENROUTER_API_KEY" || { echo "Add the OPENROUTER_API_KEY repository secret first"; exit 1; }
+      - name: Eval gate on the real model
+        run: python -m eval.x6_eval_gate
+      - name: Experiments
+        run: |
+          if [ "${{ inputs.experiment }}" = all ]; then list="e1_architecture e2_defences e3_playbook e4_critic"; else list="${{ inputs.experiment }}"; fi
+          for e in $list; do
+            python -m eval.x6_experiments --config eval/experiments/$e.yaml --split ${{ inputs.split }} --repeats ${{ inputs.repeats }}
+          done
+      - name: Red team (defences off and on)
+        run: python -m eval.redteam.x6_redteam --defences both
+      - name: Upload results (download from the run page; traces are PII-scrubbed)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: real-eval-results
+          path: |
+            eval/results/
+            eval/experiment_log.md
