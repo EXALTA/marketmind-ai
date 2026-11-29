@@ -1,6 +1,6 @@
 # MarketMind AI - single versioned config (prompts, model IDs, sampling, budgets).
 # Change the version string whenever a prompt or model changes, and log it in the experiment log.
-version: "2026.11.30-step4"
+version: "2026.11.30-step5"
 
 models:
   provider: openrouter            # openrouter | ollama | fake (fake = offline, deterministic, used by tests and CI)
@@ -36,6 +36,15 @@ memory:
   enabled: true                    # false = memory-off experiment (no preferences, lessons or episodes)
   short_term_tokens: 1800          # budget for memory text in prompts (trimmed beyond this)
   max_lessons: 5                   # only the most relevant approved lessons are added
+
+security:
+  defences: true                   # false = experiment E2 "defences off" (input, data-path and output guardrails)
+  prompt_guard: false              # true = also run Llama Prompt Guard 2 on CPU (pip install transformers torch;
+                                   #        the model is gated on Hugging Face: accept the licence and log in)
+  llama_guard: false               # true = also moderate input/output with Llama Guard 4 via OpenRouter
+  prompt_guard_model: meta-llama/Llama-Prompt-Guard-2-86M
+  llama_guard_model: meta-llama/llama-guard-4-12b
+  allowed_link_domains: [moseta.in]  # drafts may only link to these domains
 
 budgets:                           # enforced by hooks (pre-tool) and the LLM client
   max_llm_calls: 12

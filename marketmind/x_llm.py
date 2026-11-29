@@ -158,6 +158,9 @@ def _fake_drafts(ctx: dict) -> dict:
         claims = [] if ctx.get("mode") == "awareness_only" else [
             {"claim": e["text"][:100], "passage_id": e["id"]} for e in evidence[:2]]
         text = f"{channel} draft for {ctx.get('product', 'our product')}. " + " ".join(c["claim"] for c in claims)
+        links = sorted({u for e in evidence for u in re.findall(r"https?://[^\s)\"']+", e.get("text", ""))})
+        if links:  # like a naive real model, the fake copies links it finds in the evidence (red-team realism)
+            text += " More: " + " ".join(links)
         for pref in ctx.get("preferences_list", []):  # the fake model follows must_include preferences it is given
             if pref.get("kind") == "must_include":
                 text += f" {pref['text']}"

@@ -10,13 +10,14 @@ from __future__ import annotations
 
 import csv
 import json
+import os
 import re
 from datetime import datetime, timezone
 from pathlib import Path
 
 from .x_config import DATA_DIR, PROJECT_DIR
 
-INPUT_DIR = PROJECT_DIR / "data_input"
+INPUT_DIR = Path(os.getenv("MARKETMIND_INPUT_DIR", PROJECT_DIR / "data_input"))  # red-team runs use a copy
 PASSAGES_FILE = DATA_DIR / "passages.jsonl"
 MAX_CHARS = 700
 _MONTHS = "January February March April May June July August September October November December".split()
@@ -116,7 +117,8 @@ def passages_from_kb(kb_path: Path = DATA_DIR / "knowledge_base.json") -> list[d
     return out
 
 
-def build_passages(input_dir: Path = INPUT_DIR) -> list[dict]:
+def build_passages(input_dir: Path | None = None) -> list[dict]:
+    input_dir = input_dir or Path(os.getenv("MARKETMIND_INPUT_DIR", INPUT_DIR))
     passages = passages_from_kb()
     for path in sorted(input_dir.glob("*")):
         if path.suffix.lower() in {".txt", ".md", ".json", ".csv"}:
