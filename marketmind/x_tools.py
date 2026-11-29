@@ -58,6 +58,7 @@ class CheckClaimsIn(BaseModel):
     passage_ids: list[str] = Field(default_factory=list, max_length=20)
     channels: list[str] = Field(default_factory=lambda: ["Instagram"])
     mode: str = "grounded"
+    preferences: list[dict] = Field(default_factory=list, max_length=20)
 
 
 class ChannelIn(BaseModel):
@@ -104,7 +105,7 @@ def _passage_or_error(passage_id: str) -> dict:
 
 def _check_claims(a: CheckClaimsIn) -> dict:
     evidence = [p for p in (_get_passage(pid) for pid in a.passage_ids) if p]
-    issues = critique([d.model_dump() for d in a.drafts], evidence, a.channels, a.mode)
+    issues = critique([d.model_dump() for d in a.drafts], evidence, a.channels, a.mode, a.preferences)
     return {"issues": issues, "passes": not issues}
 
 

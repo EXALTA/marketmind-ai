@@ -1,6 +1,6 @@
 # MarketMind AI - single versioned config (prompts, model IDs, sampling, budgets).
 # Change the version string whenever a prompt or model changes, and log it in the experiment log.
-version: "2026.11.30-step3"
+version: "2026.11.30-step4"
 
 models:
   provider: openrouter            # openrouter | ollama | fake (fake = offline, deterministic, used by tests and CI)
@@ -31,6 +31,11 @@ retrieval:
   reranker_model: cross-encoder/ms-marco-MiniLM-L-6-v2
   vector_store: memory             # memory | chroma (docker compose sets chroma)
   allow_fallbacks: true            # offline fallbacks for CI; set false for reported experiments
+
+memory:
+  enabled: true                    # false = memory-off experiment (no preferences, lessons or episodes)
+  short_term_tokens: 1800          # budget for memory text in prompts (trimmed beyond this)
+  max_lessons: 5                   # only the most relevant approved lessons are added
 
 budgets:                           # enforced by hooks (pre-tool) and the LLM client
   max_llm_calls: 12
@@ -73,7 +78,7 @@ prompts:
 
   strategist:
     role: You are the campaign strategist.
-    context: "Brief: {brief}\nEvidence passages (id: text):\n{evidence}\nApproved lessons:\n{lessons}\nRecently published for this product (do not repeat):\n{past}"
+    context: "Brief: {brief}\nEvidence passages (id: text):\n{evidence}\nApproved lessons:\n{lessons}\nRecently published for this product (do not repeat):\n{past}\nBrand preferences (must follow):\n{preferences}"
     task: Pick one campaign angle and 2-4 key messages for the audience.
     constraints: >-
       Every key message must be supported by an evidence passage and cite its id.
@@ -85,7 +90,7 @@ prompts:
 
   workflow_writer:
     role: You are the copywriter for {channels}.
-    context: "Brief: {brief}\nStrategy: {strategy}\nEvidence passages (id: text):\n{evidence}\nCritic issues to fix:\n{issues}"
+    context: "Brief: {brief}\nStrategy: {strategy}\nEvidence passages (id: text):\n{evidence}\nCritic issues to fix:\n{issues}\nBrand preferences (must follow):\n{preferences}\nApproved lessons:\n{lessons}"
     task: Write one draft per channel in the requested tone and list every factual claim with its passage id.
     constraints: >-
       Each factual claim must cite one passage id from the evidence list. Copy numbers exactly from the
@@ -108,7 +113,7 @@ prompts:
 
   copywriter:
     role: You are the copywriter for {channels}.
-    context: "Brief: {brief}\nStrategy: {strategy}\nEvidence passages (id: text):\n{evidence}\nCritic issues to fix:\n{issues}\nYour tools:\n{tools}\nWork so far:\n{scratchpad}"
+    context: "Brief: {brief}\nStrategy: {strategy}\nEvidence passages (id: text):\n{evidence}\nCritic issues to fix:\n{issues}\nBrand preferences (must follow):\n{preferences}\nApproved lessons:\n{lessons}\nYour tools:\n{tools}\nWork so far:\n{scratchpad}"
     task: >-
       Write one draft per channel in the requested tone and list every factual claim with its passage id.
       Before finishing, you may call check_claims on your drafts and fix every issue it reports.
@@ -121,7 +126,7 @@ prompts:
 
   single_agent:
     role: You are a single marketing agent that does research and writing alone (baseline for comparison).
-    context: "Brief: {brief}\nCritic issues to fix:\n{issues}\nYour tools:\n{tools}\nWork so far:\n{scratchpad}"
+    context: "Brief: {brief}\nCritic issues to fix:\n{issues}\nBrand preferences (must follow):\n{preferences}\nApproved lessons:\n{lessons}\nYour tools:\n{tools}\nWork so far:\n{scratchpad}"
     task: >-
       Search the sources, then write one draft per requested channel with every factual claim citing a
       passage id you saw. You may check your drafts with check_claims before finishing.

@@ -41,7 +41,10 @@ class Handoff(BaseModel):  # typed message from one agent to the next
 class CampaignState(TypedDict, total=False):
     run_id: str
     architecture: Literal["team", "single", "workflow"]
-    lessons_text: str                 # approved lessons for this case (step 4/6)
+    lessons_text: str                 # approved lessons relevant to this brief (long-term memory)
+    preferences_text: str             # brand preferences (long-term memory)
+    episodes_text: str                # recent approved campaigns (long-term memory)
+    preferences: list[dict]           # same preferences as data, enforced by the critic
     brief: dict                       # Brief as dict (dicts checkpoint cleanly)
     blocked: bool                     # set by the input guardrail
     block_reason: str

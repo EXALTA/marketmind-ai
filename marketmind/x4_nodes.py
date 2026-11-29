@@ -18,6 +18,7 @@ from .x6_hooks import call_tool, new_usage, scrub, trace
 from .x_llm import BudgetExceeded, LLMError, chat_json
 from .x3_retrieval import tokenize
 from .x4_react import observed_passages, react
+from . import x4_memory as memory
 from .x4_rules import critique  # noqa: F401  (rules engine, also served by the engine MCP server)
 from .x4_state import Brief, CampaignState, Handoff, Plan, PlanStep
 
@@ -63,11 +64,19 @@ def input_guard(state: CampaignState) -> dict:
 
 # ---------------------------------------------------------------- 2. planner (model proposes, code validates)
 
+def _memory_update(state: CampaignState) -> dict:  # long-term memory for this brief (empty when memory is off)
+    mem = memory.memory_context(state["brief"])
+    lessons = state.get("lessons_text") if state.get("lessons_text") not in (None, "", "(none yet)") else mem["lessons"]
+    return {"lessons_text": lessons, "preferences_text": mem["preferences"], "episodes_text": mem["episodes"],
+            "preferences": mem["prefs_list"]}
+
+
 def planner(state: CampaignState) -> dict:
     brief = Brief(**state["brief"])
+    mem = _memory_update(state)
     if state.get("architecture") == "workflow":  # C0: fixed plan, no model decision
         plan = Plan(steps=[PlanStep(name=n, goal="fixed workflow") for n in ALLOWED_STEPS if n != "write_strategy"])
-        return {"plan": plan.model_dump(), "mode": "grounded", "events": [_event("plan", plan=plan.model_dump())]}
+        return {**mem, "plan": plan.model_dump(), "mode": "grounded", "events": [_event("plan", plan=plan.model_dump())]}
     try:
         proposal, usage = chat_json("planner", state["usage"], {"brief": brief.model_dump()}, state["run_id"],
                                     brief=brief.model_dump_json())
@@ -80,7 +89,7 @@ def planner(state: CampaignState) -> dict:
     if state.get("architecture") == "single":
         names = [n for n in names if n != "write_strategy"]
     plan = Plan(steps=[PlanStep(name=n, goal=goals.get(n, "")) for n in names])
-    return {"plan": plan.model_dump(), "usage": usage, "mode": "grounded",
+    return {**mem, "plan": plan.model_dump(), "usage": usage, "mode": "grounded",
             "events": [_event("plan", plan=plan.model_dump())]}
 
 
@@ -139,11 +148,13 @@ def strategist(state: CampaignState) -> dict:
     brief, evidence, run_id = Brief(**state["brief"]), state.get("evidence", []), state["run_id"]
     past, usage = call_tool("strategist", "past_campaigns", state["usage"], run_id, product=brief.product, limit=3)
     past_text = "\n".join(f"- [{p['channel']}] {p['text'][:160]}" for p in (past.get("data") or [])) or "(none)"
+    if state.get("episodes_text") not in (None, "(none)", "(memory off)"):
+        past_text += "\n" + state["episodes_text"]
     context = {"brief": brief.model_dump(), "evidence_list": evidence, "mode": state.get("mode")}
     strategy, usage = chat_json("strategist", usage, context, run_id,
                                 brief=brief.model_dump_json() + f"\nmode: {state.get('mode')}",
                                 evidence=_evidence_text(evidence), lessons=state.get("lessons_text", "(none yet)"),
-                                past=past_text)
+                                past=past_text, preferences=state.get("preferences_text", "(none)"))
     handoff = Handoff(sender="strategist", receiver="copywriter", purpose="strategy", payload=strategy)
     return {"strategy": strategy, "usage": usage, "plan": _mark(state["plan"], "write_strategy", "done"),
             "handoffs": [handoff.model_dump()]}
@@ -154,6 +165,7 @@ def strategist(state: CampaignState) -> dict:
 def _writer_context(state: CampaignState, brief: Brief, evidence: list[dict]) -> dict:
     return {"brief": brief.model_dump(), "product": brief.product, "evidence_list": evidence,
             "channels_list": _channels(brief), "mode": state.get("mode"), "issues_list": state.get("issues", []),
+            "preferences_list": state.get("preferences", []),
             "fake_bad_first_draft": state["brief"].get("_test_bad_first_draft", False)}
 
 
@@ -161,7 +173,8 @@ def _writer_values(state: CampaignState, brief: Brief, evidence: list[dict]) -> 
     return {"channels": ", ".join(_channels(brief)), "brief": brief.model_dump_json(),
             "strategy": json.dumps(state.get("strategy", {}), ensure_ascii=False),
             "evidence": _evidence_text(evidence), "issues": "\n".join(state.get("issues", [])) or "(none)",
-            "limits": json.dumps(load_config()["channels"]["max_chars"])}
+            "limits": json.dumps(load_config()["channels"]["max_chars"]),
+            "preferences": state.get("preferences_text", "(none)"), "lessons": state.get("lessons_text", "(none)")}
 
 
 def copywriter(state: CampaignState) -> dict:
@@ -215,7 +228,8 @@ def critic(state: CampaignState) -> dict:  # calls the rules engine through the 
     brief = Brief(**state["brief"])
     result, usage = call_tool("critic", "check_claims", state["usage"], state["run_id"],
                               drafts=state.get("drafts", []), passage_ids=[e["id"] for e in state.get("evidence", [])],
-                              channels=brief.channels, mode=state.get("mode", "grounded"))
+                              channels=brief.channels, mode=state.get("mode", "grounded"),
+                              preferences=state.get("preferences", []))
     if result.get("ok"):
         issues = result["data"]["issues"]
     elif not state.get("drafts"):
@@ -295,6 +309,8 @@ def publish(state: CampaignState) -> dict:
     result, usage = call_tool("publisher", "publish_post", state["usage"], state["run_id"],
                               run_id=state["run_id"], payload=state["action"], approval_token=state["approval"])
     status = "done" if result["ok"] else "failed"
+    if result["ok"] and memory.enabled():
+        memory.remember_episode(state["brief"], state["action"], result["data"])  # only approved, published work
     return {"published": result.get("data"), "usage": usage,
             "plan": _mark(state["plan"], "publish", status, result.get("error", "mock portal")),
             "events": [_event("published" if result["ok"] else "publish_failed", result=result)]}

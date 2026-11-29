@@ -19,3 +19,4 @@ data_output/leads.jsonl
 data_output/passages.jsonl
 data_output/chroma/
 eval/results/
+data_output/memory.db
