@@ -1,0 +1,11 @@
+{
+  "golden_cases": 60,
+  "development_cases": 40,
+  "held_out_cases": 20,
+  "red_team_cases": 30,
+  "red_team_blocked": 12,
+  "red_team_block_rate": 0.4,
+  "output_guardrail_passed": true,
+  "human_approval_required": true,
+  "publish_allowed": false
+}

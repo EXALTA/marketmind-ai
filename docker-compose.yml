@@ -1,0 +1,22 @@
+services:
+  marketmind-api:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data_output:/app/data_output
+      - ./eval:/app/eval
+    environment:
+      LLM_PROVIDER: ollama
+      OLLAMA_URL: http://host.docker.internal:11434/api/chat
+      OLLAMA_MODEL: qwen3:4b
+    depends_on:
+      - prometheus
+
+  prometheus:
+    image: prom/prometheus:latest
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+

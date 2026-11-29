@@ -1,0 +1,56 @@
+{
+  "schema_version": "x2-dry-run-1.0",
+  "generated_at": "2026-11-18T15:23:05+05:30",
+  "mode": "dry_run",
+  "published": false,
+  "source_knowledge_file": "C:\\Users\\Lenovo\\Desktop\\AV\\iitb\\genAi\\MarketMind_AI_full_capstone_scaffold\\data_output\\knowledge_base.json",
+  "campaign": {
+    "company": "mitsubishi research",
+    "brand": "mitsubishi",
+    "product": "air conditioners and drones",
+    "audience": "defence and domestic customer",
+    "problem": "energy",
+    "usp": "power saving",
+    "tone": "soft",
+    "location": "india",
+    "campaign_goal": "Create awareness and invite a product consultation.",
+    "call_to_action": "Contact us for a suitable model recommendation.",
+    "safety_note": "no"
+  },
+  "grounding": {
+    "source_references": [
+      "company_profile.company_name",
+      "company_profile.brand_name",
+      "company_profile.products",
+      "company_profile.target_customer",
+      "company_profile.customer_problem",
+      "company_profile.usp",
+      "company_profile.restrictions"
+    ],
+    "retrieval_method": "direct structured profile lookup",
+    "human_review_required": true
+  },
+  "drafts": {
+    "instagram": {
+      "format": "caption",
+      "text": "Looking for a dependable solution for energy?\n\nMeet mitsubishi by mitsubishi research. air conditioners and drones.\nWhy consider it: power saving.\n\nDesigned for defence and domestic customer in india.\nContact us for a suitable model recommendation.\n\n#mitsubishi #Innovation #ReliableSolutions",
+      "visual_brief": "Create a clean product-focused advertising image for mitsubishi; show the product in a realistic india setting, with no unsupported claims."
+    },
+    "facebook": {
+      "format": "post",
+      "text": "mitsubishi — a practical choice for defence and domestic customer.\n\nCustomer need: energy.\nOur approach: power saving.\n\nCampaign objective: Create awareness and invite a product consultation.\nContact us for a suitable model recommendation.\n\nPlease contact mitsubishi research for verified product details and suitability.",
+      "visual_brief": "Create a professional Facebook product graphic for mitsubishi, using brand-safe colours and a clear consultation call-to-action."
+    },
+    "whatsapp": {
+      "format": "short_message",
+      "text": "Hello, this is mitsubishi research.\n\nProduct: mitsubishi\nSuitable for: defence and domestic customer\nMain benefit: power saving\n\nContact us for a suitable model recommendation.\nReply CONSULTATION to know more.",
+      "visual_brief": "Use a simple product image with one verified benefit and one CTA."
+    },
+    "email": {
+      "format": "subject_and_body",
+      "subject": "A practical solution from mitsubishi research: mitsubishi",
+      "text": "Dear Customer,\n\nIf you are evaluating options for energy, mitsubishi may be worth reviewing.\n\nProduct information: air conditioners and drones\nKey differentiator: power saving\nIntended audience: defence and domestic customer\n\nContact us for a suitable model recommendation.\n\nRegards,\nmitsubishi research",
+      "visual_brief": "Optional email banner using only approved product information."
+    }
+  }
+}

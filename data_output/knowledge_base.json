@@ -1,0 +1,145 @@
+{
+  "schema_version": "x1-dry-run-1.0",
+  "saved_at": "2026-11-18T15:22:54+05:30",
+  "project": "MarketMind AI",
+  "mode": "dry_run",
+  "company_profile": {
+    "company_name": "mitsubishi research",
+    "brand_name": "mitsubishi",
+    "products": "air conditioners and drones",
+    "target_customer": "defence and domestic customer",
+    "customer_problem": "energy",
+    "usp": "power saving",
+    "offer_price": "100000",
+    "location": "india",
+    "tone": "soft",
+    "restrictions": "no"
+  },
+  "source_text": "MOSETA Solar AC\n\nCompany/product description:\nEnergy-efficient air conditioner for homes, offices, schools, banks and institutions.\n\nCustomer problem:\nHigh electricity bill, unreliable cooling, expensive operation and need for dependable service.\n\nKey benefits:\nEnergy efficiency, reliable cooling, green technology, professional support and suitable options for institutional use.\n\nCall to action:\nRequest a product consultation and receive a suitable model recommendation.\n\nCommunication tone:\nProfessional, simple, trustworthy, technical but easy to understand.\n\nWords or claims to avoid:\nDo not make unsupported medical claims, guaranteed savings claims or false urgency.",
+  "extraction": {
+    "character_count": 677,
+    "word_count": 85,
+    "keywords": [
+      {
+        "word": "claims",
+        "count": 3
+      },
+      {
+        "word": "cooling",
+        "count": 2
+      },
+      {
+        "word": "professional",
+        "count": 2
+      },
+      {
+        "word": "suitable",
+        "count": 2
+      },
+      {
+        "word": "moseta",
+        "count": 1
+      },
+      {
+        "word": "solar",
+        "count": 1
+      },
+      {
+        "word": "description",
+        "count": 1
+      },
+      {
+        "word": "energy-efficient",
+        "count": 1
+      },
+      {
+        "word": "air",
+        "count": 1
+      },
+      {
+        "word": "conditioner",
+        "count": 1
+      },
+      {
+        "word": "homes",
+        "count": 1
+      },
+      {
+        "word": "offices",
+        "count": 1
+      },
+      {
+        "word": "schools",
+        "count": 1
+      },
+      {
+        "word": "banks",
+        "count": 1
+      },
+      {
+        "word": "institutions",
+        "count": 1
+      },
+      {
+        "word": "problem",
+        "count": 1
+      },
+      {
+        "word": "high",
+        "count": 1
+      },
+      {
+        "word": "electricity",
+        "count": 1
+      },
+      {
+        "word": "bill",
+        "count": 1
+      },
+      {
+        "word": "unreliable",
+        "count": 1
+      },
+      {
+        "word": "expensive",
+        "count": 1
+      },
+      {
+        "word": "operation",
+        "count": 1
+      },
+      {
+        "word": "need",
+        "count": 1
+      },
+      {
+        "word": "dependable",
+        "count": 1
+      },
+      {
+        "word": "service",
+        "count": 1
+      },
+      {
+        "word": "key",
+        "count": 1
+      },
+      {
+        "word": "benefits",
+        "count": 1
+      },
+      {
+        "word": "energy",
+        "count": 1
+      },
+      {
+        "word": "efficiency",
+        "count": 1
+      },
+      {
+        "word": "reliable",
+        "count": 1
+      }
+    ]
+  }
+}

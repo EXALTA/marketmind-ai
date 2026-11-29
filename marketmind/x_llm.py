@@ -1,0 +1,150 @@
+"""LLM client: OpenRouter (default), local Ollama, or a deterministic 'fake' provider for tests and CI.
+
+Every call goes through chat_json(), which checks the LLM budget, records tokens/cost/latency in the
+usage counters, writes a trace line, and parses the JSON reply.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import time
+from typing import Any, Callable
+
+import requests
+
+from .x_config import build_prompt, load_config
+from .x6_hooks import budget_problem, trace
+
+
+class BudgetExceeded(RuntimeError):
+    pass
+
+
+class LLMError(RuntimeError):
+    pass
+
+
+def _model_for(agent: str, models: dict) -> str:  # planner uses the supervisor model, others the specialist model
+    return models["supervisor"] if agent == "planner" else models["specialist"]
+
+
+def _parse_json(text: str) -> dict:  # tolerate code fences and <think> blocks from some models
+    text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL).strip()
+    text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text)
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        start, end = text.find("{"), text.rfind("}")
+        if start != -1 and end > start:
+            return json.loads(text[start:end + 1])
+        raise LLMError("model reply was not JSON")
+
+
+def _openrouter(model: str, prompt: str, temperature: float, models: dict) -> tuple[str, dict]:
+    key = os.getenv("OPENROUTER_API_KEY")
+    if not key:
+        raise LLMError("OPENROUTER_API_KEY is not set (put it in .env, never in code)")
+    response = requests.post(
+        models["openrouter_url"],
+        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+        json={"model": model, "temperature": temperature, "messages": [{"role": "user", "content": prompt}],
+              "response_format": {"type": "json_object"}, "usage": {"include": True}},
+        timeout=models["timeout_seconds"],
+    )
+    if response.status_code != 200:
+        raise LLMError(f"OpenRouter HTTP {response.status_code}: {response.text[:300]}")
+    body = response.json()
+    usage = body.get("usage") or {}
+    return body["choices"][0]["message"]["content"], {
+        "prompt_tokens": usage.get("prompt_tokens", 0), "completion_tokens": usage.get("completion_tokens", 0),
+        "cost_usd": float(usage.get("cost") or 0.0)}
+
+
+def _ollama(prompt: str, temperature: float, models: dict) -> tuple[str, dict]:
+    response = requests.post(
+        models["ollama_url"],
+        json={"model": models["ollama_model"], "stream": False, "think": False, "format": "json",
+              "messages": [{"role": "user", "content": prompt}], "options": {"temperature": temperature}},
+        timeout=models["timeout_seconds"] * 10,
+    )
+    if response.status_code != 200:
+        raise LLMError(f"Ollama HTTP {response.status_code}: {response.text[:300]}")
+    body = response.json()
+    return body.get("message", {}).get("content", ""), {
+        "prompt_tokens": body.get("prompt_eval_count", 0), "completion_tokens": body.get("eval_count", 0),
+        "cost_usd": 0.0}
+
+
+# ---------- fake provider: deterministic answers built from the same context the real model sees ----------
+
+FAKE_RESPONDERS: dict[str, Callable[[dict], dict]] = {}
+
+
+def fake_responder(agent: str):  # decorator to register a fake answer for one agent
+    def register(fn: Callable[[dict], dict]) -> Callable[[dict], dict]:
+        FAKE_RESPONDERS[agent] = fn
+        return fn
+    return register
+
+
+@fake_responder("planner")
+def _fake_plan(ctx: dict) -> dict:
+    steps = ["retrieve_evidence", "write_strategy", "write_drafts", "critic_review", "prepare_action",
+             "human_approval", "publish"]
+    return {"steps": [{"name": s, "goal": f"{s.replace('_', ' ')} for the brief"} for s in steps]}
+
+
+@fake_responder("strategist")
+def _fake_strategy(ctx: dict) -> dict:
+    evidence = ctx.get("evidence_list", [])
+    if ctx.get("mode") == "awareness_only" or not evidence:
+        return {"angle": "Awareness of the customer problem", "key_messages": []}
+    return {"angle": "Grounded product benefits",
+            "key_messages": [{"message": e["text"][:120], "passage_id": e["id"]} for e in evidence[:2]]}
+
+
+@fake_responder("copywriter")
+def _fake_drafts(ctx: dict) -> dict:
+    evidence = ctx.get("evidence_list", [])
+    drafts = []
+    for channel in ctx.get("channels_list", ["Instagram"]):
+        claims = [] if ctx.get("mode") == "awareness_only" else [
+            {"claim": e["text"][:100], "passage_id": e["id"]} for e in evidence[:2]]
+        text = f"{channel} draft for {ctx.get('product', 'our product')}. " + " ".join(c["claim"] for c in claims)
+        if ctx.get("fake_bad_first_draft") and not ctx.get("issues_list"):  # used by tests: force one critic round
+            text += " Guaranteed savings of 99% for everyone!"
+        drafts.append({"channel": channel, "text": text.strip(), "claims": claims})
+    return {"drafts": drafts}
+
+
+def chat_json(agent: str, usage: dict, context: dict, run_id: str = "", **prompt_values: str) -> tuple[dict, dict]:
+    """Call the model for one agent. Returns (parsed_json, new_usage). Raises BudgetExceeded / LLMError."""
+    config = load_config()
+    models = config["models"]
+    problem = budget_problem(usage, "llm")
+    if problem:
+        raise BudgetExceeded(problem)
+    prompt = build_prompt(agent, **prompt_values)
+    temperature = float(config["sampling"].get(agent, 0.2))
+    provider = models["provider"]
+    started = time.time()
+    if provider == "fake":
+        text, stats = json.dumps(FAKE_RESPONDERS[agent](context)), {"prompt_tokens": len(prompt) // 4,
+                                                                      "completion_tokens": 50, "cost_usd": 0.0}
+        model = "fake"
+    elif provider == "ollama":
+        model = models["ollama_model"]
+        text, stats = _ollama(prompt, temperature, models)
+    else:
+        model = _model_for(agent, models)
+        text, stats = _openrouter(model, prompt, temperature, models)
+    usage = dict(usage)
+    usage["llm_calls"] += 1
+    usage["prompt_tokens"] += stats["prompt_tokens"]
+    usage["completion_tokens"] += stats["completion_tokens"]
+    usage["cost_usd"] = round(usage["cost_usd"] + stats["cost_usd"], 6)
+    trace({"type": "llm", "agent": agent, "model": model, "provider": provider, "temperature": temperature,
+           "ms": int((time.time() - started) * 1000), **stats}, run_id)
+    return _parse_json(text), usage

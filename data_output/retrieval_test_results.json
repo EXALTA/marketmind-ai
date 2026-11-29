@@ -1,0 +1,48 @@
+{
+  "schema_version": "x3-retrieval-test-1.0",
+  "tested_at": "2026-11-18T15:23:45+05:30",
+  "query": "What are the main customer benefits?",
+  "results": [
+    {
+      "chunk_id": "profile:usp",
+      "text": "Unique selling point: power saving",
+      "source_type": "company_profile",
+      "source_ref": "company_profile.usp",
+      "source_date": "2026-11-18T15:22:54+05:30",
+      "score": 1.0,
+      "bm25_score": 8.297526,
+      "vector_score": 0.455974
+    },
+    {
+      "chunk_id": "profile:target_customer",
+      "text": "Target customer: defence and domestic customer",
+      "source_type": "company_profile",
+      "source_ref": "company_profile.target_customer",
+      "source_date": "2026-11-18T15:22:54+05:30",
+      "score": 0.309755,
+      "bm25_score": 2.222596,
+      "vector_score": 0.169894
+    },
+    {
+      "chunk_id": "source_text:1",
+      "text": "MOSETA Solar AC Company/product description: Energy-efficient air conditioner for homes, offices, schools, banks and institutions. Customer problem: High electricity bill, unreliable cooling, expensive operation and need for dependable service. Key benefits: Energy efficiency, reliable cooling, green technology, professional support and suitable options for institutional use.",
+      "source_type": "source_text",
+      "source_ref": "knowledge_base.source_text[1]",
+      "source_date": "2026-11-18T15:22:54+05:30",
+      "score": 0.293647,
+      "bm25_score": 2.350081,
+      "vector_score": 0.141023
+    },
+    {
+      "chunk_id": "profile:customer_problem",
+      "text": "Customer problem: energy",
+      "source_type": "company_profile",
+      "source_ref": "company_profile.customer_problem",
+      "source_date": "2026-11-18T15:22:54+05:30",
+      "score": 0.257647,
+      "bm25_score": 1.905969,
+      "vector_score": 0.136592
+    }
+  ],
+  "human_review_required": true
+}
