@@ -26,8 +26,10 @@ class LLMError(RuntimeError):
     pass
 
 
-def _model_for(agent: str, models: dict) -> str:  # planner uses the supervisor model, others the specialist model
-    return models["supervisor"] if agent == "planner" else models["specialist"]
+def _model_for(agent: str, models: dict) -> str:  # planner: supervisor model; judge: other family; rest: specialist
+    if agent == "judge":
+        return models["judge"]
+    return models["supervisor"] if agent in ("planner", "reflector") else models["specialist"]
 
 
 def _parse_json(text: str) -> dict:  # tolerate code fences and <think> blocks from some models
@@ -148,6 +150,23 @@ def _fake_single(ctx: dict) -> dict:
         return {"thought": "research first", "action": "search_knowledge",
                 "args": {"query": ctx.get("product", "product") + " benefits price", "top_k": 5}}
     return {"thought": "write", "final": _fake_drafts({**ctx, "evidence_list": _observed(ctx)})}
+
+
+@fake_responder("judge")
+def _fake_judge(ctx: dict) -> dict:  # offline heuristic judge, only for plumbing tests
+    text = ctx.get("text", "").lower()
+    cta = any(w in text for w in ("consultation", "reply", "contact", "call", "enquir", "book", "visit"))
+    long_enough = len(text) > 60
+    score = 4 if cta and long_enough else 2
+    return {"scores": {"audience_fit": score, "clarity": score, "tone": 4, "cta": 5 if cta else 1},
+            "pass": bool(cta and long_enough), "reason": "has call to action" if cta else "no call to action"}
+
+
+@fake_responder("reflector")
+def _fake_reflect(ctx: dict) -> dict:
+    failure = (ctx.get("failures") or ["unknown failure"])[0]
+    return {"lesson": f"Before finishing, fix this kind of problem: {failure[:120]}",
+            "when": " ".join(str(ctx.get("brief", {}).get(k, "")) for k in ("product", "channels"))[:80]}
 
 
 @fake_responder("workflow_writer")

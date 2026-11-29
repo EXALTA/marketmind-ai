@@ -12,7 +12,7 @@ GenAI capstone project (teams of four).
 | 3 | FastMCP servers, ReAct specialists, single-agent baseline | in review (see `STEP3_README.md`) |
 | 4 | Memory: short-term trimming, long-term store, policy | in review (see `STEP4_README.md`, `docs/memory_policy.md`) |
 | 5 | Security: guardrail layers, threat model, red team | in review (see `STEP5_README.md`, `docs/threat_model.md`) |
-| 6 | Evaluation, Reflexion playbook, experiments E1-E4 | planned |
+| 6 | Evaluation, Reflexion playbook, experiments E1-E4 | in review (see `STEP6_README.md`) |
 | 7 | Streaming web app, Grafana, CI eval gate, alert | planned |
 | 8 | Online deployment and submission documents | planned |
 
@@ -22,9 +22,9 @@ GenAI capstone project (teams of four).
 | x1 | Ingestion | `x1.py` | `x1_ingest.py` |
 | x2 | Content baseline | `x2.py` | (fixed workflow baseline C0, step 6) |
 | x3 | Retrieval | `x3.py` | `x3_retrieval.py`, `eval/retrieval/x3_recall_at_k.py` |
-| x4 | Orchestration and agents | `x4.py`, `x4_feedback.py` | `x4_graph.py`, `x4_nodes.py`, `x4_state.py`, `x4_react.py`, `x4_rules.py`, `x4_memory.py`, `x4_headless.py`, `x4_cli.py` |
+| x4 | Orchestration and agents | `x4.py`, `x4_feedback.py` | `x4_graph.py`, `x4_nodes.py`, `x4_state.py`, `x4_react.py`, `x4_rules.py`, `x4_memory.py`, `x4_headless.py`, `x4_reflexion.py`, `x4_cli.py` |
 | x5 | Approval, leads and actions | `x5.py` | `x5_approval.py`, `x5_outbox.py` |
-| x6 | Evaluation and security | `x6.py`, `guardrails.py` | `x6_hooks.py`, `x6_guardrails.py`, `eval/redteam/x6_redteam.py` |
+| x6 | Evaluation and security | `x6.py`, `guardrails.py` | `x6_hooks.py`, `x6_guardrails.py`, `eval/x6_checker.py`, `eval/x6_judge.py`, `eval/x6_experiments.py`, `eval/x6_eval_gate.py`, `eval/redteam/x6_redteam.py` |
 | x7 | API, web app, deployment | `x7_api.py` | (step 7) |
 | x_ | Shared by all modules | `settings.py`, `llm_client.py` | `x_config.py`, `x_config.yaml`, `x_llm.py`, `x_tools.py`, `x_toolclient.py` |
 | MCP | Tool servers | `mcp_servers/` (old) | `x3_knowledge_server.py`, `x4_engine_server.py`, `x5_records_server.py`, `x5_action_server.py` |

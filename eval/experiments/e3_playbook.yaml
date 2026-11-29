@@ -1,0 +1,6 @@
+name: e3_playbook
+question: "E3 - did the lessons help? Held-out results before and after the frozen playbook (include the cost of making lessons)."
+repeats: 3
+variants:
+  - {name: no_playbook, architecture: team, playbook: off}
+  - {name: frozen_playbook, architecture: team, playbook: frozen}

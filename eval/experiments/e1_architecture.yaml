@@ -1,0 +1,8 @@
+name: e1_architecture
+question: "E1 - does the agent team justify its cost? C0 fixed workflow vs C1 single agent vs C2 team (same model, tools, budget)."
+repeats: 1
+judge: false
+variants:
+  - {name: C0_workflow, architecture: workflow}
+  - {name: C1_single_agent, architecture: single}
+  - {name: C2_team, architecture: team}

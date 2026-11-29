@@ -1,0 +1,6 @@
+name: e4_critic
+question: "E4 - signature ablation: claim-verifier critic off vs on. Count ungrounded claims (policy violations) and rewrites."
+repeats: 1
+variants:
+  - {name: critic_off, architecture: team, critic: off}
+  - {name: critic_on, architecture: team, critic: on}
