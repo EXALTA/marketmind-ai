@@ -8,22 +8,22 @@ budgets and permissions. People decide: approve / edit / reject.
 from __future__ import annotations
 
 import json
-import re
 import uuid
 
 import guardrails as rules  # project-root guardrails (step 5 adds more layers)
 
-from . import x5_approval as approval, x5_outbox as outbox
+from . import x5_approval as approval
 from .x_config import load_config
 from .x6_hooks import call_tool, new_usage, scrub, trace
 from .x_llm import BudgetExceeded, LLMError, chat_json
-from .x3_retrieval import search, tokenize
+from .x3_retrieval import tokenize
+from .x4_react import observed_passages, react
+from .x4_rules import critique  # noqa: F401  (rules engine, also served by the engine MCP server)
 from .x4_state import Brief, CampaignState, Handoff, Plan, PlanStep
 
 ALLOWED_STEPS = ["retrieve_evidence", "write_strategy", "write_drafts", "critic_review", "prepare_action",
                  "human_approval", "publish"]
 REQUIRED_STEPS = {"critic_review", "prepare_action", "human_approval"}
-NUMBER = re.compile(r"\d+(?:[.,]\d+)?\s?%?")
 
 
 def _event(kind: str, **data) -> dict:
@@ -48,7 +48,8 @@ def input_guard(state: CampaignState) -> dict:
     brief = Brief(**state["brief"])
     result = rules.check_input(brief.model_dump_json())
     run_id = state.get("run_id") or uuid.uuid4().hex[:12]
-    update = {"run_id": run_id, "usage": state.get("usage") or new_usage(), "critic_rounds": 0, "issues": []}
+    update = {"run_id": run_id, "usage": state.get("usage") or new_usage(), "critic_rounds": 0, "issues": [],
+              "architecture": state.get("architecture") or load_config().get("architecture", "team")}
     if not result["allowed"]:
         reason = ", ".join(result["risk_categories"] or result["injection_patterns"])
         update.update(blocked=True, block_reason=reason,
@@ -64,6 +65,9 @@ def input_guard(state: CampaignState) -> dict:
 
 def planner(state: CampaignState) -> dict:
     brief = Brief(**state["brief"])
+    if state.get("architecture") == "workflow":  # C0: fixed plan, no model decision
+        plan = Plan(steps=[PlanStep(name=n, goal="fixed workflow") for n in ALLOWED_STEPS if n != "write_strategy"])
+        return {"plan": plan.model_dump(), "mode": "grounded", "events": [_event("plan", plan=plan.model_dump())]}
     try:
         proposal, usage = chat_json("planner", state["usage"], {"brief": brief.model_dump()}, state["run_id"],
                                     brief=brief.model_dump_json())
@@ -73,139 +77,166 @@ def planner(state: CampaignState) -> dict:
         names, goals, usage = [], {}, state["usage"]
         trace({"type": "planner_fallback", "error": str(error)}, state["run_id"])
     names = [n for n in ALLOWED_STEPS if n in set(names) | REQUIRED_STEPS | {"retrieve_evidence", "write_drafts"}]
+    if state.get("architecture") == "single":
+        names = [n for n in names if n != "write_strategy"]
     plan = Plan(steps=[PlanStep(name=n, goal=goals.get(n, "")) for n in names])
     return {"plan": plan.model_dump(), "usage": usage, "mode": "grounded",
             "events": [_event("plan", plan=plan.model_dump())]}
 
 
-# ---------------------------------------------------------------- 3. researcher (read tool only) + replanning
+# ---------------------------------------------------------------- 3. researcher (ReAct over read tools) + replanning
+
+def _channels(brief: Brief) -> list[str]:
+    return [c for c in brief.channels if c in load_config()["channels"]["allowed"]] or ["Instagram"]
+
+
+def _ground_or_replan(brief: Brief, evidence: list[dict], plan: dict, usage: dict, run_id: str,
+                      agent: str) -> tuple[list[dict], str, dict, dict, list[dict]]:
+    """Code checks whether the evidence is about the product. If not, one direct search is tried; if that
+    also fails, the plan is changed (version + 1) to awareness-only drafts with no product claims."""
+    product_words = set(tokenize(brief.product))
+    events: list[dict] = []
+    if any(product_words & set(tokenize(e["text"])) for e in evidence):
+        return evidence, "grounded", plan, usage, events
+    retry, usage = call_tool(agent, "search_knowledge", usage, run_id, query=brief.product, top_k=5)
+    about = [e for e in (retry.get("data") or []) if product_words & set(tokenize(e["text"]))]
+    if about:
+        return about, "grounded", plan, usage, events
+    plan = json.loads(json.dumps(plan))
+    plan["version"] += 1
+    reason = (f"No source passage mentions '{brief.product}'. Replanned: awareness-only drafts with "
+              f"no product claims; ask the user to add product sources in X1.")
+    plan["replans"].append(reason)
+    for step in plan["steps"]:
+        if step["name"] == "write_drafts":
+            step["goal"] = "write awareness-only drafts with no product claims"
+    events.append(_event("replan", reason=reason, plan_version=plan["version"]))
+    return [], "awareness_only", plan, usage, events
+
 
 def researcher(state: CampaignState) -> dict:
     brief = Brief(**state["brief"])
-    usage, plan, run_id = state["usage"], state["plan"], state["run_id"]
-    queries = [f"{brief.product} {brief.audience} {brief.objective}", f"{brief.product} benefits"]
-    found: dict[str, dict] = {}
-    for q in queries:
-        result, usage = call_tool("researcher", "search_knowledge", search, usage, run_id, query=q, top_k=5)
-        for passage in (result.get("data") or []):
-            found.setdefault(passage["id"], passage)
-    evidence = sorted(found.values(), key=lambda p: p["score"], reverse=True)[:6]
-    product_words = set(tokenize(brief.product))
-    about_product = [e for e in evidence if product_words & set(tokenize(e["text"]))]
-    events = []
-    mode = "grounded"
-    if not about_product:  # the tool result contradicts the plan's assumption that product evidence exists
-        retry, usage = call_tool("researcher", "search_knowledge", search, usage, run_id,
-                                 query=brief.product, top_k=5)
-        about_product = [e for e in (retry.get("data") or []) if product_words & set(tokenize(e["text"]))]
-        if about_product:
-            evidence = about_product
-        else:
-            mode = "awareness_only"
-            plan = json.loads(json.dumps(plan))
-            plan["version"] += 1
-            reason = (f"No source passage mentions '{brief.product}'. Replanned: awareness-only drafts with "
-                      f"no product claims; ask the user to add product sources in X1.")
-            plan["replans"].append(reason)
-            for s in plan["steps"]:
-                if s["name"] == "write_drafts":
-                    s["goal"] = "write awareness-only drafts with no product claims"
-            events.append(_event("replan", reason=reason, plan_version=plan["version"]))
+    run_id = state["run_id"]
+    final, usage, steps = react("researcher", ["search_knowledge", "get_passage"], state["usage"], run_id,
+                                {"brief": brief.model_dump()}, brief=brief.model_dump_json())
+    seen = observed_passages(steps)  # only passages that really came back from a tool
+    chosen = [seen[i] for i in (final or {}).get("passage_ids", []) if i in seen] or list(seen.values())
+    evidence = sorted(chosen, key=lambda p: p.get("score", 0), reverse=True)[:6]
+    evidence, mode, plan, usage, events = _ground_or_replan(brief, evidence, state["plan"], usage, run_id, "researcher")
     plan = _mark(plan, "retrieve_evidence", "done" if mode == "grounded" else "failed",
-                 f"{len(evidence)} passages" if mode == "grounded" else "no product evidence")
+                 f"{len(evidence)} passages, {len(steps)} ReAct steps" if mode == "grounded" else "no product evidence")
     handoff = Handoff(sender="researcher", receiver="strategist", purpose="evidence",
                       payload={"passage_ids": [e["id"] for e in evidence], "mode": mode})
-    return {"evidence": evidence if mode == "grounded" else [], "mode": mode, "plan": plan, "usage": usage,
-            "handoffs": [handoff.model_dump()], "events": events + [_event("evidence", count=len(evidence))]}
+    return {"evidence": evidence, "mode": mode, "plan": plan, "usage": usage, "handoffs": [handoff.model_dump()],
+            "events": events + [_event("react", agent="researcher", steps=[{k: s[k] for k in ("thought", "action", "args")}
+                                                                          for s in steps]),
+                                _event("evidence", count=len(evidence))]}
 
 
-# ---------------------------------------------------------------- 4. strategist
+# ---------------------------------------------------------------- 4. strategist (reads past campaigns)
 
 def strategist(state: CampaignState) -> dict:
-    brief, evidence = Brief(**state["brief"]), state.get("evidence", [])
+    brief, evidence, run_id = Brief(**state["brief"]), state.get("evidence", []), state["run_id"]
+    past, usage = call_tool("strategist", "past_campaigns", state["usage"], run_id, product=brief.product, limit=3)
+    past_text = "\n".join(f"- [{p['channel']}] {p['text'][:160]}" for p in (past.get("data") or [])) or "(none)"
     context = {"brief": brief.model_dump(), "evidence_list": evidence, "mode": state.get("mode")}
-    strategy, usage = chat_json("strategist", state["usage"], context, state["run_id"],
+    strategy, usage = chat_json("strategist", usage, context, run_id,
                                 brief=brief.model_dump_json() + f"\nmode: {state.get('mode')}",
-                                evidence=_evidence_text(evidence), lessons="(none yet)")
+                                evidence=_evidence_text(evidence), lessons=state.get("lessons_text", "(none yet)"),
+                                past=past_text)
     handoff = Handoff(sender="strategist", receiver="copywriter", purpose="strategy", payload=strategy)
     return {"strategy": strategy, "usage": usage, "plan": _mark(state["plan"], "write_strategy", "done"),
             "handoffs": [handoff.model_dump()]}
 
 
-# ---------------------------------------------------------------- 5. copywriter
+# ---------------------------------------------------------------- 5. copywriter (ReAct: can check its own drafts)
+
+def _writer_context(state: CampaignState, brief: Brief, evidence: list[dict]) -> dict:
+    return {"brief": brief.model_dump(), "product": brief.product, "evidence_list": evidence,
+            "channels_list": _channels(brief), "mode": state.get("mode"), "issues_list": state.get("issues", []),
+            "fake_bad_first_draft": state["brief"].get("_test_bad_first_draft", False)}
+
+
+def _writer_values(state: CampaignState, brief: Brief, evidence: list[dict]) -> dict:
+    return {"channels": ", ".join(_channels(brief)), "brief": brief.model_dump_json(),
+            "strategy": json.dumps(state.get("strategy", {}), ensure_ascii=False),
+            "evidence": _evidence_text(evidence), "issues": "\n".join(state.get("issues", [])) or "(none)",
+            "limits": json.dumps(load_config()["channels"]["max_chars"])}
+
 
 def copywriter(state: CampaignState) -> dict:
     brief, evidence = Brief(**state["brief"]), state.get("evidence", [])
-    config = load_config()
-    channels = [c for c in brief.channels if c in config["channels"]["allowed"]] or ["Instagram"]
-    issues = state.get("issues", [])
-    context = {"brief": brief.model_dump(), "product": brief.product, "evidence_list": evidence,
-               "channels_list": channels, "mode": state.get("mode"), "issues_list": issues,
-               "fake_bad_first_draft": state["brief"].get("_test_bad_first_draft", False)}
-    result, usage = chat_json("copywriter", state["usage"], context, state["run_id"],
-                              channels=", ".join(channels), brief=brief.model_dump_json(),
-                              strategy=json.dumps(state.get("strategy", {}), ensure_ascii=False),
-                              evidence=_evidence_text(evidence), issues="\n".join(issues) or "(none)",
-                              limits=json.dumps(config["channels"]["max_chars"]))
+    final, usage, steps = react("copywriter", ["check_claims", "channel_limit", "get_passage"], state["usage"],
+                                state["run_id"], _writer_context(state, brief, evidence),
+                                **_writer_values(state, brief, evidence))
+    drafts = [d for d in (final or {}).get("drafts", []) if isinstance(d, dict)]
+    return {"drafts": drafts, "usage": usage, "plan": _mark(state["plan"], "write_drafts", "done"),
+            "events": [_event("react", agent="copywriter", steps=[{k: s[k] for k in ("thought", "action")} for s in steps])]}
+
+
+# ---------------------------------------------------------------- baselines for experiment E1
+
+def single_agent(state: CampaignState) -> dict:  # C1: one agent, all read tools, same budget
+    brief, run_id = Brief(**state["brief"]), state["run_id"]
+    tools = ["search_knowledge", "get_passage", "check_claims", "channel_limit", "past_campaigns"]
+    context = _writer_context(state, brief, state.get("evidence", []))
+    final, usage, steps = react("single_agent", tools, state["usage"], run_id, context,
+                                max_steps=int(load_config().get("react_max_steps", 4)) + 2,
+                                **_writer_values(state, brief, state.get("evidence", [])))
+    seen = observed_passages(steps)
+    evidence = list({**{e["id"]: e for e in state.get("evidence", [])}, **seen}.values())[:8]
+    drafts = [d for d in (final or {}).get("drafts", []) if isinstance(d, dict)]
+    plan = _mark(_mark(state["plan"], "retrieve_evidence", "done"), "write_drafts", "done" if drafts else "failed")
+    return {"drafts": drafts, "evidence": evidence, "mode": "grounded", "usage": usage, "plan": plan,
+            "events": [_event("react", agent="single_agent", steps=[{k: s[k] for k in ("thought", "action")} for s in steps])]}
+
+
+def workflow_retrieve(state: CampaignState) -> dict:  # C0: one fixed search, no agent decisions
+    brief, run_id = Brief(**state["brief"]), state["run_id"]
+    result, usage = call_tool("workflow", "search_knowledge", state["usage"], run_id,
+                              query=f"{brief.product} {brief.audience} {brief.objective}", top_k=6)
+    evidence = result.get("data") or []
+    evidence, mode, plan, usage, events = _ground_or_replan(brief, evidence, state["plan"], usage, run_id, "workflow")
+    return {"evidence": evidence, "mode": mode, "usage": usage, "events": events,
+            "plan": _mark(plan, "retrieve_evidence", "done" if evidence else "failed")}
+
+
+def workflow_write(state: CampaignState) -> dict:  # C0: one fixed prompt, no tools
+    brief, evidence = Brief(**state["brief"]), state.get("evidence", [])
+    result, usage = chat_json("workflow_writer", state["usage"], _writer_context(state, brief, evidence),
+                              state["run_id"], **_writer_values(state, brief, evidence))
     drafts = [d for d in result.get("drafts", []) if isinstance(d, dict)]
     return {"drafts": drafts, "usage": usage, "plan": _mark(state["plan"], "write_drafts", "done")}
 
 
 # ---------------------------------------------------------------- 6. critic: checks written in code
 
-def critique(drafts: list[dict], evidence: list[dict], channels: list[str], mode: str) -> list[str]:
-    limits = load_config()["channels"]["max_chars"]
-    by_id = {e["id"]: e["text"] for e in evidence}
-    issues = []
-    if not drafts:
-        return ["No drafts were produced."]
-    for d in drafts:
-        ch, text, claims = d.get("channel", "?"), str(d.get("text", "")), d.get("claims") or []
-        if ch not in channels:
-            issues.append(f"[{ch}] channel was not requested (requested: {', '.join(channels)}).")
-        if len(text) > limits.get(ch, 3000):
-            issues.append(f"[{ch}] text is {len(text)} characters; limit is {limits.get(ch)}.")
-        hits = rules.check_output(text)["claim_or_safety_hits"]
-        if hits:
-            issues.append(f"[{ch}] remove forbidden phrases: {', '.join(hits)}.")
-        risky = rules.detect_risks(text)
-        for category in ("unsupported_claim", "false_urgency", "unapproved_warranty", "fabricated_proof"):
-            if category in risky:
-                issues.append(f"[{ch}] {category.replace('_', ' ')}: '{risky[category][0]}'.")
-        if mode == "awareness_only" and claims:
-            issues.append(f"[{ch}] awareness-only mode: remove product claims (no source evidence).")
-        cited_numbers = set()
-        for c in claims:
-            pid = c.get("passage_id")
-            if pid not in by_id:
-                issues.append(f"[{ch}] claim '{str(c.get('claim'))[:60]}' cites unknown passage '{pid}'.")
-                continue
-            for num in NUMBER.findall(str(c.get("claim", ""))):
-                if num.strip() not in by_id[pid]:
-                    issues.append(f"[{ch}] number '{num.strip()}' is not in passage {pid}.")
-                cited_numbers.add(num.strip())
-        for num in NUMBER.findall(text):
-            n = num.strip()
-            if n and n not in cited_numbers and not any(n in t for t in by_id.values()):
-                issues.append(f"[{ch}] number '{n}' in the text has no source.")
-    return sorted(set(issues))
-
-
-def critic(state: CampaignState) -> dict:
+def critic(state: CampaignState) -> dict:  # calls the rules engine through the engine tool (same code as x4_rules)
     brief = Brief(**state["brief"])
-    issues = critique(state.get("drafts", []), state.get("evidence", []), brief.channels, state.get("mode", "grounded"))
+    result, usage = call_tool("critic", "check_claims", state["usage"], state["run_id"],
+                              drafts=state.get("drafts", []), passage_ids=[e["id"] for e in state.get("evidence", [])],
+                              channels=brief.channels, mode=state.get("mode", "grounded"))
+    if result.get("ok"):
+        issues = result["data"]["issues"]
+    elif not state.get("drafts"):
+        issues = ["No drafts were produced."]
+    else:  # fail safe: if the checker cannot run, nothing may go to approval
+        issues = [f"critic could not run the rules engine: {result.get('error')}"]
     rounds = state.get("critic_rounds", 0) + (1 if issues else 0)
     status = "done" if not issues else "failed"
-    return {"issues": issues, "critic_rounds": rounds,
+    return {"issues": issues, "critic_rounds": rounds, "usage": usage,
             "plan": _mark(state["plan"], "critic_review", status, f"{len(issues)} issues, round {rounds}"),
             "events": [_event("critic", issues=issues, round=rounds)]}
+
+
+WRITER_NODE = {"team": "copywriter", "single": "single_agent", "workflow": "workflow_write"}
 
 
 def route_after_critic(state: CampaignState) -> str:
     if not state.get("issues"):
         return "prepare_action"
     if state.get("critic_rounds", 0) <= load_config()["budgets"]["critic_max_rounds"]:
-        return "copywriter"  # self-correction loop
+        return WRITER_NODE[state.get("architecture") or "team"]  # self-correction loop
     return "finish"  # give up honestly; nothing goes to approval
 
 
@@ -261,8 +292,8 @@ def publish(state: CampaignState) -> dict:
     if not ok:
         return {"published": None, "plan": _mark(state["plan"], "publish", "failed", reason),
                 "events": [_event("publish_refused", reason=reason)]}
-    result, usage = call_tool("publisher", "publish_draft", outbox.publish, state["usage"], state["run_id"],
-                              run_id=state["run_id"], payload=state["action"], token=state["approval"])
+    result, usage = call_tool("publisher", "publish_post", state["usage"], state["run_id"],
+                              run_id=state["run_id"], payload=state["action"], approval_token=state["approval"])
     status = "done" if result["ok"] else "failed"
     return {"published": result.get("data"), "usage": usage,
             "plan": _mark(state["plan"], "publish", status, result.get("error", "mock portal")),

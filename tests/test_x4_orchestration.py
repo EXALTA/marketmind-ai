@@ -10,9 +10,13 @@ BRIEF = {"product": "MOSETA Solar AC", "audience": "homeowners", "channels": ["I
          "objective": "Generate leads", "tone": "clear"}
 
 
-def run_pipeline(brief, decisions):
+MIDDLE = {"team": ("researcher", "strategist", "copywriter"), "single": ("single_agent",),
+          "workflow": ("workflow_retrieve", "workflow_write")}
+
+
+def run_pipeline(brief, decisions, architecture="team"):
     """Runs the nodes in the same order and with the same routing as x4_graph.py (no LangGraph needed)."""
-    state = {"brief": brief, "handoffs": [], "events": []}
+    state = {"brief": brief, "handoffs": [], "events": [], "architecture": architecture}
 
     def apply(update):
         for k, v in update.items():
@@ -22,15 +26,15 @@ def run_pipeline(brief, decisions):
     if state["blocked"]:
         apply(nodes.finish(state))
         return state
-    for node in (nodes.planner, nodes.researcher, nodes.strategist, nodes.copywriter):
+    for node in (nodes.planner, *[getattr(nodes, n) for n in MIDDLE[architecture]]):
         apply(node(state))
     step = "critic"
     decisions = list(decisions)
     while step != "end":
         if step == "critic":
             apply(nodes.critic(state)); step = nodes.route_after_critic(state)
-        elif step == "copywriter":
-            apply(nodes.copywriter(state)); step = "critic"
+        elif step in ("copywriter", "single_agent", "workflow_write"):
+            apply(getattr(nodes, step)(state)); step = "critic"
         elif step == "prepare_action":
             apply(nodes.prepare_action(state)); step = "human_approval"
         elif step == "human_approval":
@@ -71,21 +75,19 @@ def test_forged_token_rejected():
 # ---------- hooks ----------
 
 def test_write_tool_denied_for_read_agent():
-    result, usage = call_tool("researcher", "publish_draft", lambda: "x", new_usage())
+    result, usage = call_tool("researcher", "publish_post", new_usage(), run_id="x", payload={}, approval_token={})
     assert not result["ok"] and result["blocked_by"] == "pre_tool_hook" and usage["tool_calls"] == 0
 
 
 def test_tool_budget_enforced():
     usage = dict(new_usage(), tool_calls=20)
-    result, _ = call_tool("researcher", "search_knowledge", lambda: [], usage)
+    result, _ = call_tool("researcher", "search_knowledge", usage, query="solar AC")
     assert not result["ok"] and "budget" in result["error"]
 
 
 def test_failing_tool_returns_structured_error():
-    def broken():
-        raise ValueError("index missing")
-    result, usage = call_tool("researcher", "search_knowledge", broken, new_usage())
-    assert result == {"ok": False, "error": "ValueError: index missing"} and usage["tool_calls"] == 1
+    result, usage = call_tool("researcher", "get_passage", new_usage(), passage_id="does-not-exist")
+    assert not result["ok"] and "no passage" in result["error"] and usage["tool_calls"] == 1
 
 
 def test_scrub_removes_personal_data_and_keys():

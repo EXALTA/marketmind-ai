@@ -49,3 +49,11 @@ def test_crash_and_resume(tmp_path, monkeypatch):
     assert state.get("strategy") and not state.get("drafts")  # stopped after strategist
     resume_run(g2, "crash1")
     assert pending_approval(g2, "crash1")  # continued to the approval gate
+
+
+@pytest.mark.parametrize("architecture", ["single", "workflow"])
+def test_baseline_graphs_reach_the_same_approval_gate(tmp_path, architecture):
+    g = build_graph(open_checkpointer(tmp_path / "cp.sqlite"), architecture)
+    thread, _ = start_run(g, BRIEF, architecture=architecture)
+    pending = pending_approval(g, thread)
+    assert pending and pending["payload"]["drafts"]

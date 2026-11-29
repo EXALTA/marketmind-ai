@@ -6,6 +6,7 @@
   python -m marketmind.x4_cli edit     --thread demo1 --channel WhatsApp --text "new text"
   python -m marketmind.x4_cli show     --thread demo1
   python -m marketmind.x4_cli diagram                                 (prints a Mermaid graph diagram)
+  options: --architecture team|single|workflow   --tools local|mcp
 
 Crash/resume demo:  set MARKETMIND_CRASH_AT=copywriter, run, then unset it and run resume.
 Offline demo:       set MARKETMIND_PROVIDER=fake (no API key needed).
@@ -47,13 +48,19 @@ def main() -> None:
     p.add_argument("--reviewer", default="reviewer")
     p.add_argument("--channel")
     p.add_argument("--text")
+    p.add_argument("--architecture", choices=["team", "single", "workflow"])
+    p.add_argument("--tools", choices=["local", "mcp"], help="local = in-process, mcp = real MCP servers")
     a = p.parse_args()
-    graph = build_graph(open_checkpointer())
+    if a.tools:
+        import os
+        os.environ["MARKETMIND_TOOLS"] = a.tools
+    graph = build_graph(open_checkpointer(), a.architecture)
     if a.command == "diagram":
         print(mermaid(graph))
         return
     if a.command == "run":
-        thread, state = start_run(graph, json.loads(Path(a.brief).read_text(encoding="utf-8")), a.thread)
+        thread, state = start_run(graph, json.loads(Path(a.brief).read_text(encoding="utf-8")), a.thread,
+                                  architecture=a.architecture)
     elif a.command == "resume":
         thread, state = a.thread, resume_run(graph, a.thread)
     elif a.command in ("decide", "edit"):
