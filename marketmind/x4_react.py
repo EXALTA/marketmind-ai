@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 
+from . import x6_guardrails as guards
 from .x6_hooks import call_tool
 from .x_config import load_config
 from .x_llm import BudgetExceeded, LLMError, chat_json
@@ -56,8 +57,9 @@ def react(agent: str, tools: list[str], usage: dict, run_id: str, fake_context: 
             observation = {"ok": False, "error": f"tool '{action}' is not available to {agent}; use one of {tools}"}
         else:
             observation, usage = call_tool(agent, action, usage, run_id, **args)
+        observation, quarantined = guards.screen_observation(observation)  # injected instructions never reach the model
         steps.append({"thought": str(out.get("thought", ""))[:300], "action": action, "args": args,
-                      "observation": observation})
+                      "observation": observation, "quarantined": quarantined})
     return None, usage, steps
 
 

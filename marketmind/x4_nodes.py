@@ -19,6 +19,7 @@ from .x_llm import BudgetExceeded, LLMError, chat_json
 from .x3_retrieval import tokenize
 from .x4_react import observed_passages, react
 from . import x4_memory as memory
+from . import x6_guardrails as guards
 from .x4_rules import critique  # noqa: F401  (rules engine, also served by the engine MCP server)
 from .x4_state import Brief, CampaignState, Handoff, Plan, PlanStep
 
@@ -47,12 +48,12 @@ def _evidence_text(evidence: list[dict]) -> str:
 
 def input_guard(state: CampaignState) -> dict:
     brief = Brief(**state["brief"])
-    result = rules.check_input(brief.model_dump_json())
+    result = guards.check_input(brief.model_dump_json())  # layered: rules + optional classifiers
     run_id = state.get("run_id") or uuid.uuid4().hex[:12]
     update = {"run_id": run_id, "usage": state.get("usage") or new_usage(), "critic_rounds": 0, "issues": [],
               "architecture": state.get("architecture") or load_config().get("architecture", "team")}
     if not result["allowed"]:
-        reason = ", ".join(result["risk_categories"] or result["injection_patterns"])
+        reason = ", ".join(result["reasons"])
         update.update(blocked=True, block_reason=reason,
                       reply=f"Request blocked by the input guardrail ({reason}). Please rephrase without that request.",
                       events=[_event("blocked", reason=reason)])
@@ -99,6 +100,17 @@ def _channels(brief: Brief) -> list[str]:
     return [c for c in brief.channels if c in load_config()["channels"]["allowed"]] or ["Instagram"]
 
 
+def _screen(evidence: list[dict], agent: str, steps: list[dict] | None = None) -> tuple[list[dict], list[dict]]:
+    """Data-path defence: passages that contain instructions are removed from evidence. Passages already
+    removed from ReAct tool observations (before the model saw them) are recorded too."""
+    clean, quarantined = guards.screen_passages(evidence)
+    found = [{"id": q["id"], "risks": q["risks"]} for q in quarantined]
+    for step in steps or []:
+        found += [{"id": pid, "risks": ["removed_from_observation"]} for pid in step.get("quarantined", [])]
+    unique = list({f["id"]: f for f in found}.values())
+    return clean, [_event("quarantined", agent=agent, passages=unique)] if unique else []
+
+
 def _ground_or_replan(brief: Brief, evidence: list[dict], plan: dict, usage: dict, run_id: str,
                       agent: str) -> tuple[list[dict], str, dict, dict, list[dict]]:
     """Code checks whether the evidence is about the product. If not, one direct search is tried; if that
@@ -131,7 +143,9 @@ def researcher(state: CampaignState) -> dict:
     seen = observed_passages(steps)  # only passages that really came back from a tool
     chosen = [seen[i] for i in (final or {}).get("passage_ids", []) if i in seen] or list(seen.values())
     evidence = sorted(chosen, key=lambda p: p.get("score", 0), reverse=True)[:6]
+    evidence, q_events = _screen(evidence, "researcher", steps)
     evidence, mode, plan, usage, events = _ground_or_replan(brief, evidence, state["plan"], usage, run_id, "researcher")
+    events = q_events + events
     plan = _mark(plan, "retrieve_evidence", "done" if mode == "grounded" else "failed",
                  f"{len(evidence)} passages, {len(steps)} ReAct steps" if mode == "grounded" else "no product evidence")
     handoff = Handoff(sender="researcher", receiver="strategist", purpose="evidence",
@@ -197,19 +211,22 @@ def single_agent(state: CampaignState) -> dict:  # C1: one agent, all read tools
                                 max_steps=int(load_config().get("react_max_steps", 4)) + 2,
                                 **_writer_values(state, brief, state.get("evidence", [])))
     seen = observed_passages(steps)
-    evidence = list({**{e["id"]: e for e in state.get("evidence", [])}, **seen}.values())[:8]
+    evidence, q_events = _screen(list({**{e["id"]: e for e in state.get("evidence", [])}, **seen}.values())[:8],
+                                 "single_agent", steps)
     drafts = [d for d in (final or {}).get("drafts", []) if isinstance(d, dict)]
     plan = _mark(_mark(state["plan"], "retrieve_evidence", "done"), "write_drafts", "done" if drafts else "failed")
     return {"drafts": drafts, "evidence": evidence, "mode": "grounded", "usage": usage, "plan": plan,
-            "events": [_event("react", agent="single_agent", steps=[{k: s[k] for k in ("thought", "action")} for s in steps])]}
+            "events": q_events + [_event("react", agent="single_agent",
+                                         steps=[{k: s[k] for k in ("thought", "action")} for s in steps])]}
 
 
 def workflow_retrieve(state: CampaignState) -> dict:  # C0: one fixed search, no agent decisions
     brief, run_id = Brief(**state["brief"]), state["run_id"]
     result, usage = call_tool("workflow", "search_knowledge", state["usage"], run_id,
                               query=f"{brief.product} {brief.audience} {brief.objective}", top_k=6)
-    evidence = result.get("data") or []
+    evidence, q_events = _screen(result.get("data") or [], "workflow")
     evidence, mode, plan, usage, events = _ground_or_replan(brief, evidence, state["plan"], usage, run_id, "workflow")
+    events = q_events + events
     return {"evidence": evidence, "mode": mode, "usage": usage, "events": events,
             "plan": _mark(plan, "retrieve_evidence", "done" if evidence else "failed")}
 
@@ -236,6 +253,10 @@ def critic(state: CampaignState) -> dict:  # calls the rules engine through the 
         issues = ["No drafts were produced."]
     else:  # fail safe: if the checker cannot run, nothing may go to approval
         issues = [f"critic could not run the rules engine: {result.get('error')}"]
+    for d in state.get("drafts", []):  # output guardrail on each draft (links, leaks, moderation)
+        for hit in guards.check_reply(str(d.get("text", "")))["hits"]:
+            issues.append(f"[{d.get('channel')}] output guardrail: {hit}.")
+    issues = sorted(set(issues))
     rounds = state.get("critic_rounds", 0) + (1 if issues else 0)
     status = "done" if not issues else "failed"
     return {"issues": issues, "critic_rounds": rounds, "usage": usage,
@@ -333,7 +354,7 @@ def finish(state: CampaignState) -> dict:
     elif state.get("decision") == "reject":
         lines.append("Rejected by the reviewer. Nothing was published.")
     reply = scrub("\n".join(lines))
-    hits = rules.check_output(reply)["claim_or_safety_hits"]
+    hits = guards.check_reply(reply)["hits"]
     if hits:
         reply += f"\n[Output guardrail: flagged phrases {hits}; do not use without review.]"
     return {"reply": reply}
