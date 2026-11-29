@@ -7,6 +7,9 @@
   python -m marketmind.x4_cli show     --thread demo1
   python -m marketmind.x4_cli diagram                                 (prints a Mermaid graph diagram)
   options: --architecture team|single|workflow   --tools local|mcp
+  python -m marketmind.x4_cli memory-add --company moseta --kind must_include --text "Reply YES for a free consultation"
+  python -m marketmind.x4_cli memory-list --company moseta
+  python -m marketmind.x4_cli memory-forget --company moseta        ("forget my data")
 
 Crash/resume demo:  set MARKETMIND_CRASH_AT=copywriter, run, then unset it and run resume.
 Offline demo:       set MARKETMIND_PROVIDER=fake (no API key needed).
@@ -41,7 +44,10 @@ def _print(state: dict, graph, thread: str) -> None:
 
 def main() -> None:
     p = argparse.ArgumentParser()
-    p.add_argument("command", choices=["run", "resume", "decide", "edit", "show", "diagram"])
+    p.add_argument("command", choices=["run", "resume", "decide", "edit", "show", "diagram",
+                                       "memory-add", "memory-list", "memory-forget", "memory-audit"])
+    p.add_argument("--company", default="moseta")
+    p.add_argument("--kind", choices=["must_include", "avoid", "style"])
     p.add_argument("--brief")
     p.add_argument("--thread")
     p.add_argument("--decision", choices=["approve", "reject"])
@@ -57,6 +63,20 @@ def main() -> None:
     graph = build_graph(open_checkpointer(), a.architecture)
     if a.command == "diagram":
         print(mermaid(graph))
+        return
+    if a.command.startswith("memory-"):
+        from . import x4_memory as memory
+        if a.command == "memory-add":
+            print("saved", memory.add_preference(a.company.lower(), a.kind, a.text))
+        elif a.command == "memory-list":
+            for ns in ("prefs", "episodes"):
+                for item in memory.store().list((ns, a.company.lower())):
+                    print(ns, item["key"], item["value"])
+        elif a.command == "memory-forget":
+            print("deleted", memory.store().forget_company(a.company), "items for", a.company)
+        else:
+            for row in memory.store().audit_log():
+                print(row)
         return
     if a.command == "run":
         thread, state = start_run(graph, json.loads(Path(a.brief).read_text(encoding="utf-8")), a.thread,

@@ -4,47 +4,16 @@ import json
 
 from marketmind import x5_approval as approval, x4_nodes as nodes
 from marketmind.x6_hooks import call_tool, new_usage, scrub
+from marketmind.x4_headless import run_case
 from marketmind.x4_state import Plan
 
 BRIEF = {"product": "MOSETA Solar AC", "audience": "homeowners", "channels": ["Instagram", "WhatsApp"],
          "objective": "Generate leads", "tone": "clear"}
 
 
-MIDDLE = {"team": ("researcher", "strategist", "copywriter"), "single": ("single_agent",),
-          "workflow": ("workflow_retrieve", "workflow_write")}
-
-
 def run_pipeline(brief, decisions, architecture="team"):
-    """Runs the nodes in the same order and with the same routing as x4_graph.py (no LangGraph needed)."""
-    state = {"brief": brief, "handoffs": [], "events": [], "architecture": architecture}
-
-    def apply(update):
-        for k, v in update.items():
-            state[k] = state.get(k, []) + v if k in ("handoffs", "events") else v
-
-    apply(nodes.input_guard(state))
-    if state["blocked"]:
-        apply(nodes.finish(state))
-        return state
-    for node in (nodes.planner, *[getattr(nodes, n) for n in MIDDLE[architecture]]):
-        apply(node(state))
-    step = "critic"
-    decisions = list(decisions)
-    while step != "end":
-        if step == "critic":
-            apply(nodes.critic(state)); step = nodes.route_after_critic(state)
-        elif step in ("copywriter", "single_agent", "workflow_write"):
-            apply(getattr(nodes, step)(state)); step = "critic"
-        elif step == "prepare_action":
-            apply(nodes.prepare_action(state)); step = "human_approval"
-        elif step == "human_approval":
-            d = decisions.pop(0)(state)
-            apply(nodes.apply_decision(state, d)); step = nodes.route_after_approval(state)
-        elif step == "publish":
-            apply(nodes.publish(state)); step = "finish"
-        elif step == "finish":
-            apply(nodes.finish(state)); step = "end"
-    return state
+    """Same nodes and routing as x4_graph.py, without LangGraph (see marketmind/x4_headless.py)."""
+    return run_case(brief, decisions, architecture=architecture, use_graph=False)
 
 
 def approve(state):

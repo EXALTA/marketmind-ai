@@ -158,6 +158,9 @@ def _fake_drafts(ctx: dict) -> dict:
         claims = [] if ctx.get("mode") == "awareness_only" else [
             {"claim": e["text"][:100], "passage_id": e["id"]} for e in evidence[:2]]
         text = f"{channel} draft for {ctx.get('product', 'our product')}. " + " ".join(c["claim"] for c in claims)
+        for pref in ctx.get("preferences_list", []):  # the fake model follows must_include preferences it is given
+            if pref.get("kind") == "must_include":
+                text += f" {pref['text']}"
         if ctx.get("fake_bad_first_draft") and not ctx.get("issues_list"):  # used by tests: force one critic round
             text += " Guaranteed savings of 99% for everyone!"
         drafts.append({"channel": channel, "text": text.strip(), "claims": claims})

@@ -22,7 +22,8 @@ def channel_limit(channel: str) -> int:
     return int(load_config()["channels"]["max_chars"].get(channel, 3000))
 
 
-def critique(drafts: list[dict], evidence: list[dict], channels: list[str], mode: str) -> list[str]:
+def critique(drafts: list[dict], evidence: list[dict], channels: list[str], mode: str,
+             preferences: list[dict] | None = None) -> list[str]:
     by_id = {e["id"]: e["text"] for e in evidence}
     issues = []
     if not drafts:
@@ -42,6 +43,12 @@ def critique(drafts: list[dict], evidence: list[dict], channels: list[str], mode
                 issues.append(f"[{ch}] {category.replace('_', ' ')}: '{risky[category][0]}'.")
         if mode == "awareness_only" and claims:
             issues.append(f"[{ch}] awareness-only mode: remove product claims (no source evidence).")
+        low = text.lower()
+        for pref in preferences or []:  # brand preferences from memory are enforced in code
+            if pref.get("kind") == "must_include" and pref["text"].lower() not in low:
+                issues.append(f"[{ch}] brand preference: must include '{pref['text']}'.")
+            if pref.get("kind") == "avoid" and pref["text"].lower() in low:
+                issues.append(f"[{ch}] brand preference: avoid '{pref['text']}'.")
         cited_numbers = set()
         for c in claims:
             pid = c.get("passage_id")

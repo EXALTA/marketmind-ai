@@ -10,7 +10,7 @@ GenAI capstone project (teams of four).
 | 1 | Orchestration core: LangGraph, plan + replan, critic loop, approval gate, hooks, checkpointer | in review (see `STEP1_README.md`) |
 | 2 | Retrieval: BM25 + vectors (RRF), reranker, multi-query, Recall@5 | in review (see `STEP2_README.md`) |
 | 3 | FastMCP servers, ReAct specialists, single-agent baseline | in review (see `STEP3_README.md`) |
-| 4 | Memory: short-term trimming, long-term store, policy | planned |
+| 4 | Memory: short-term trimming, long-term store, policy | in review (see `STEP4_README.md`, `docs/memory_policy.md`) |
 | 5 | Security: guardrail layers, threat model, red team | planned |
 | 6 | Evaluation, Reflexion playbook, experiments E1-E4 | planned |
 | 7 | Streaming web app, Grafana, CI eval gate, alert | planned |
@@ -22,7 +22,7 @@ GenAI capstone project (teams of four).
 | x1 | Ingestion | `x1.py` | `x1_ingest.py` |
 | x2 | Content baseline | `x2.py` | (fixed workflow baseline C0, step 6) |
 | x3 | Retrieval | `x3.py` | `x3_retrieval.py`, `eval/retrieval/x3_recall_at_k.py` |
-| x4 | Orchestration and agents | `x4.py`, `x4_feedback.py` | `x4_graph.py`, `x4_nodes.py`, `x4_state.py`, `x4_react.py`, `x4_rules.py`, `x4_cli.py` |
+| x4 | Orchestration and agents | `x4.py`, `x4_feedback.py` | `x4_graph.py`, `x4_nodes.py`, `x4_state.py`, `x4_react.py`, `x4_rules.py`, `x4_memory.py`, `x4_headless.py`, `x4_cli.py` |
 | x5 | Approval, leads and actions | `x5.py` | `x5_approval.py`, `x5_outbox.py` |
 | x6 | Evaluation and security | `x6.py`, `guardrails.py` | `x6_hooks.py` |
 | x7 | API, web app, deployment | `x7_api.py` | (step 7) |
