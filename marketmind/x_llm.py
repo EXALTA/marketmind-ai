@@ -14,8 +14,8 @@ from typing import Any, Callable
 
 import requests
 
-from .config import build_prompt, load_config
-from .hooks import budget_problem, trace
+from .x_config import build_prompt, load_config
+from .x6_hooks import budget_problem, trace
 
 
 class BudgetExceeded(RuntimeError):

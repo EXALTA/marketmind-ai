@@ -1,11 +1,11 @@
 """Command line for step 1 (the web form in step 7 calls the same functions).
 
-  python -m marketmind.cli run      --brief brief.json [--thread demo1]
-  python -m marketmind.cli resume   --thread demo1                 (after a crash)
-  python -m marketmind.cli decide   --thread demo1 --decision approve|reject [--reviewer AV]
-  python -m marketmind.cli edit     --thread demo1 --channel WhatsApp --text "new text"
-  python -m marketmind.cli show     --thread demo1
-  python -m marketmind.cli diagram                                 (prints a Mermaid graph diagram)
+  python -m marketmind.x4_cli run      --brief brief.json [--thread demo1]
+  python -m marketmind.x4_cli resume   --thread demo1                 (after a crash)
+  python -m marketmind.x4_cli decide   --thread demo1 --decision approve|reject [--reviewer AV]
+  python -m marketmind.x4_cli edit     --thread demo1 --channel WhatsApp --text "new text"
+  python -m marketmind.x4_cli show     --thread demo1
+  python -m marketmind.x4_cli diagram                                 (prints a Mermaid graph diagram)
 
 Crash/resume demo:  set MARKETMIND_CRASH_AT=copywriter, run, then unset it and run resume.
 Offline demo:       set MARKETMIND_PROVIDER=fake (no API key needed).
@@ -17,7 +17,7 @@ import argparse
 import json
 from pathlib import Path
 
-from .graph import build_graph, decide, mermaid, open_checkpointer, pending_approval, resume_run, start_run
+from .x4_graph import build_graph, decide, mermaid, open_checkpointer, pending_approval, resume_run, start_run
 
 
 def _print(state: dict, graph, thread: str) -> None:

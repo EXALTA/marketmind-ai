@@ -20,8 +20,8 @@ from functools import lru_cache
 
 import numpy as np
 
-from .config import DATA_DIR, load_config
-from .ingest import PASSAGES_FILE, build_passages, save_passages
+from .x_config import DATA_DIR, load_config
+from .x1_ingest import PASSAGES_FILE, build_passages, save_passages
 
 STOP = set(("a an and are as at be by for from has have i in is it its me of on or our that the this to "
             "what which with you your do does can how about tell".split()))
@@ -173,8 +173,8 @@ def rewrite_queries(query: str) -> list[str]:  # multi-query: original + rewrite
 
 def _llm_rewrites(query: str) -> list[str]:  # optional LLM rewrite (counts toward the LLM budget of the caller)
     try:
-        from .hooks import new_usage
-        from .llm import chat_json
+        from .x6_hooks import new_usage
+        from .x_llm import chat_json
         out, _ = chat_json("query_rewriter", new_usage(), {"query": query}, query=query)
         return [str(q) for q in out.get("queries", [])][:2]
     except Exception:

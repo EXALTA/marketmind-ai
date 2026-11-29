@@ -14,7 +14,7 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .config import DATA_DIR, PROJECT_DIR
+from .x_config import DATA_DIR, PROJECT_DIR
 
 INPUT_DIR = PROJECT_DIR / "data_input"
 PASSAGES_FILE = DATA_DIR / "passages.jsonl"

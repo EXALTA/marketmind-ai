@@ -1,7 +1,7 @@
 """Recall@k on the labelled retrieval queries, comparing retrieval configurations.
 
-    python -m eval.retrieval.recall_at_k            # all configurations, k = 5
-    python -m eval.retrieval.recall_at_k --k 3
+    python -m eval.retrieval.x3_recall_at_k            # all configurations, k = 5
+    python -m eval.retrieval.x3_recall_at_k --k 3
 
 A passage is relevant when it contains one of the query's relevant_phrases (labels survive re-chunking).
 Recall@k  = share of a query's relevant passages found in the top k (averaged over queries)
@@ -17,7 +17,7 @@ import json
 import time
 from pathlib import Path
 
-from marketmind.retrieval import load_passages, search
+from marketmind.x3_retrieval import load_passages, search
 
 HERE = Path(__file__).resolve().parent
 RESULTS = HERE.parent / "results"

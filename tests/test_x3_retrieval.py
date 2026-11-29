@@ -1,8 +1,8 @@
 """Step 2: ingestion metadata, RRF, hybrid search with cited ids, Recall@5 gate."""
 
-from marketmind.ingest import build_passages
-from marketmind.retrieval import get_passage, rewrite_queries, rrf, search
-from eval.retrieval.recall_at_k import evaluate, load_queries
+from marketmind.x1_ingest import build_passages
+from marketmind.x3_retrieval import get_passage, rewrite_queries, rrf, search
+from eval.retrieval.x3_recall_at_k import evaluate, load_queries
 
 
 def test_passages_have_unique_ids_and_metadata():

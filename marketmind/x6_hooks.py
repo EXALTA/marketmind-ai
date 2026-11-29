@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 from typing import Any, Callable
 
-from .config import DATA_DIR, load_config
+from .x_config import DATA_DIR, load_config
 
 TRACE_FILE = DATA_DIR / "traces.jsonl"
 
