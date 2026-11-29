@@ -11,11 +11,11 @@ Choose with config `tools.backend` or env MARKETMIND_TOOLS=local|mcp.
 from __future__ import annotations
 
 import asyncio
+import atexit
 import json
 import os
 import sys
 import threading
-from contextlib import AsyncExitStack
 from functools import lru_cache
 
 from .x_config import PROJECT_DIR, load_config
@@ -33,43 +33,63 @@ class LocalClient:
 
 
 class MCPClient:
-    """Keeps one MCP session per server open on a background event loop."""
+    """One long-lived task per server opens the MCP session, serves calls from a queue and closes the
+    session in the same task (clean shutdown). Runs on a background event loop thread."""
     name = "mcp"
 
     def __init__(self):
         self._loop = asyncio.new_event_loop()
         threading.Thread(target=self._loop.run_forever, daemon=True).start()
-        self._sessions: dict[str, object] = {}
-        self._stack = AsyncExitStack()
-        self._lock = asyncio.Lock()
+        self._queues: dict[str, asyncio.Queue] = {}
+        self._tasks: list[asyncio.Future] = []
+        atexit.register(self.close)
 
-    async def _session(self, server: str):
-        async with self._lock:
-            if server in self._sessions:
-                return self._sessions[server]
-            from mcp import ClientSession
-            url = os.getenv(f"MCP_{server.upper()}_URL")
-            if url:
-                try:
-                    from mcp.client.streamable_http import streamablehttp_client as http_client
-                except ImportError:
-                    from mcp.client.streamable_http import streamable_http_client as http_client
-                streams = await self._stack.enter_async_context(http_client(url))
-            else:
-                from mcp import StdioServerParameters
-                from mcp.client.stdio import stdio_client
-                env = {**os.environ, "PYTHONPATH": str(PROJECT_DIR)}
-                params = StdioServerParameters(command=sys.executable, args=["-m", SERVER_MODULES[server]],
-                                               cwd=str(PROJECT_DIR), env=env)
-                streams = await self._stack.enter_async_context(stdio_client(params))
-            session = await self._stack.enter_async_context(ClientSession(streams[0], streams[1]))
-            await session.initialize()
-            self._sessions[server] = session
-            return session
+    def _open(self, server: str):
+        from mcp import ClientSession
+        url = os.getenv(f"MCP_{server.upper()}_URL")
+        if url:
+            try:
+                from mcp.client.streamable_http import streamablehttp_client as http_client
+            except ImportError:
+                from mcp.client.streamable_http import streamable_http_client as http_client
+            return http_client(url), ClientSession
+        from mcp import StdioServerParameters
+        from mcp.client.stdio import stdio_client
+        env = {**os.environ, "PYTHONPATH": str(PROJECT_DIR)}
+        params = StdioServerParameters(command=sys.executable, args=["-m", SERVER_MODULES[server]],
+                                       cwd=str(PROJECT_DIR), env=env)
+        return stdio_client(params), ClientSession
+
+    async def _worker(self, server: str, queue: asyncio.Queue) -> None:
+        transport, session_cls = self._open(server)
+        try:
+            async with transport as streams, session_cls(streams[0], streams[1]) as session:
+                await session.initialize()
+                while True:
+                    item = await queue.get()
+                    if item is None:  # shutdown
+                        return
+                    tool, args, future = item
+                    try:
+                        future.set_result(await session.call_tool(tool, args))
+                    except Exception as error:
+                        future.set_exception(error)
+        except Exception as error:  # session could not start: fail every waiting call with a clear error
+            while not queue.empty():
+                item = queue.get_nowait()
+                if item is not None and not item[2].done():
+                    item[2].set_exception(error)
+            self._queues.pop(server, None)
+            raise
 
     async def _call(self, tool: str, args: dict) -> dict:
-        session = await self._session(TOOLS[tool].server)
-        result = await session.call_tool(tool, args)
+        server = TOOLS[tool].server
+        if server not in self._queues:
+            self._queues[server] = asyncio.Queue()
+            self._tasks.append(asyncio.ensure_future(self._worker(server, self._queues[server])))
+        future = self._loop.create_future()
+        await self._queues[server].put((tool, args, future))
+        result = await future
         content = getattr(result, "content", None) or []
         text = getattr(content[0], "text", "") if content else ""
         try:
@@ -85,6 +105,18 @@ class MCPClient:
             return future.result(timeout=120)
         except Exception as error:  # server crash, timeout, transport error -> structured error, never a crash
             return {"ok": False, "error": f"MCP call failed: {type(error).__name__}: {error}"}
+
+    def close(self) -> None:
+        async def _shutdown():
+            for queue in list(self._queues.values()):
+                await queue.put(None)
+            if self._tasks:
+                await asyncio.wait(self._tasks, timeout=5)
+        try:
+            asyncio.run_coroutine_threadsafe(_shutdown(), self._loop).result(timeout=8)
+        except Exception:
+            pass
+        self._queues.clear()
 
 
 @lru_cache(maxsize=2)
