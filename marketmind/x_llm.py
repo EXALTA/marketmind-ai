@@ -110,7 +110,47 @@ def _fake_strategy(ctx: dict) -> dict:
             "key_messages": [{"message": e["text"][:120], "passage_id": e["id"]} for e in evidence[:2]]}
 
 
+def _observed(ctx: dict) -> list[dict]:  # passages seen in earlier ReAct observations
+    seen = {}
+    for step in ctx.get("steps", []):
+        data = (step.get("observation") or {}).get("data")
+        for p in data if isinstance(data, list) else []:
+            if isinstance(p, dict) and "id" in p:
+                seen.setdefault(p["id"], p)
+    return list(seen.values())
+
+
+@fake_responder("researcher")
+def _fake_researcher(ctx: dict) -> dict:
+    steps, brief = ctx.get("steps", []), ctx.get("brief", {})
+    if len(steps) == 0:
+        return {"thought": "search product and audience", "action": "search_knowledge",
+                "args": {"query": f"{brief.get('product', '')} {brief.get('audience', '')}", "top_k": 5}}
+    if len(steps) == 1:
+        return {"thought": "search price and benefits", "action": "search_knowledge",
+                "args": {"query": f"{brief.get('product', '')} price benefits", "top_k": 5}}
+    return {"thought": "enough evidence", "final": {"passage_ids": [p["id"] for p in _observed(ctx)][:6]}}
+
+
 @fake_responder("copywriter")
+def _fake_copywriter(ctx: dict) -> dict:
+    drafts = _fake_drafts(ctx)
+    if not ctx.get("steps"):
+        return {"thought": "check my drafts first", "action": "check_claims",
+                "args": {"drafts": drafts["drafts"], "passage_ids": [e["id"] for e in ctx.get("evidence_list", [])],
+                         "channels": ctx.get("channels_list", ["Instagram"]), "mode": ctx.get("mode", "grounded")}}
+    return {"thought": "done", "final": drafts}
+
+
+@fake_responder("single_agent")
+def _fake_single(ctx: dict) -> dict:
+    if not ctx.get("steps"):
+        return {"thought": "research first", "action": "search_knowledge",
+                "args": {"query": ctx.get("product", "product") + " benefits price", "top_k": 5}}
+    return {"thought": "write", "final": _fake_drafts({**ctx, "evidence_list": _observed(ctx)})}
+
+
+@fake_responder("workflow_writer")
 def _fake_drafts(ctx: dict) -> dict:
     evidence = ctx.get("evidence_list", [])
     drafts = []

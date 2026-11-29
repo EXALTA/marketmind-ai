@@ -5,6 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))  # so "import guardrails" and "import marketmind" work
 os.environ.setdefault("MARKETMIND_PROVIDER", "fake")  # tests never call a paid model
+os.environ.setdefault("MARKETMIND_TOOLS", "local")  # in-process tools; tests/test_x_mcp_servers.py covers real MCP
 
 import shutil
 import tempfile

@@ -12,7 +12,7 @@ import json
 import re
 import time
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from .x_config import DATA_DIR, load_config
 
@@ -66,19 +66,22 @@ def pre_tool(agent: str, tool: str, usage: dict) -> str | None:  # permission + 
     return budget_problem(usage, "tool")
 
 
-def call_tool(agent: str, tool: str, fn: Callable[..., Any], usage: dict, trace_id: str = "",
-              **kwargs: Any) -> tuple[dict, dict]:  # run one tool through both hooks; returns (result, new_usage)
+def call_tool(agent: str, tool: str, usage: dict, trace_id: str = "", **kwargs: Any) -> tuple[dict, dict]:
+    """Run one tool through both hooks; returns (structured_result, new_usage)."""
+    from .x_toolclient import get_client  # imported here to avoid a circular import
     usage = dict(usage)
     started = time.time()
     problem = pre_tool(agent, tool, usage)
+    client = get_client()
     if problem:
         result = {"ok": False, "error": problem, "blocked_by": "pre_tool_hook"}
     else:
         usage["tool_calls"] += 1
         try:
-            result = {"ok": True, "data": fn(**kwargs)}
+            result = client.call(tool, kwargs)
         except Exception as error:  # a failing tool returns a structured error, never a crash
             result = {"ok": False, "error": f"{type(error).__name__}: {error}"}
-    trace({"type": "tool", "agent": agent, "tool": tool, "args": kwargs, "ok": result["ok"],
+    trace({"type": "tool", "agent": agent, "tool": tool, "backend": client.name,
+           "args": {k: v for k, v in kwargs.items() if k != "approval_token"}, "ok": result.get("ok"),
            "error": result.get("error"), "ms": int((time.time() - started) * 1000)}, trace_id)
     return result, usage

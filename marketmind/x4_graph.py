@@ -20,7 +20,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 
 from . import x4_nodes as nodes
-from .x_config import DATA_DIR
+from .x_config import DATA_DIR, load_config
 from .x6_hooks import new_usage
 from .x4_state import Brief, CampaignState
 
@@ -43,23 +43,27 @@ def human_approval(state: CampaignState) -> dict:  # pauses the graph and shows 
     return nodes.apply_decision(state, decision)
 
 
-def build_graph(checkpointer=None):
+def build_graph(checkpointer=None, architecture: str | None = None):
+    """architecture: team (default) | single | workflow - the three configurations of experiment E1."""
+    architecture = architecture or load_config().get("architecture", "team")
+    writer = nodes.WRITER_NODE[architecture]
+    middle = {"team": [("researcher", nodes.researcher), ("strategist", nodes.strategist),
+                       ("copywriter", nodes.copywriter)],
+              "single": [("single_agent", nodes.single_agent)],
+              "workflow": [("workflow_retrieve", nodes.workflow_retrieve), ("workflow_write", nodes.workflow_write)]}[architecture]
     g = StateGraph(CampaignState)
-    for name, fn in [("input_guard", nodes.input_guard), ("planner", nodes.planner),
-                     ("researcher", nodes.researcher), ("strategist", nodes.strategist),
-                     ("copywriter", nodes.copywriter), ("critic", nodes.critic),
-                     ("prepare_action", nodes.prepare_action), ("human_approval", human_approval),
-                     ("publish", nodes.publish), ("finish", nodes.finish)]:
+    for name, fn in [("input_guard", nodes.input_guard), ("planner", nodes.planner), *middle,
+                     ("critic", nodes.critic), ("prepare_action", nodes.prepare_action),
+                     ("human_approval", human_approval), ("publish", nodes.publish), ("finish", nodes.finish)]:
         g.add_node(name, _crashable(name, fn))
     g.add_edge(START, "input_guard")
     g.add_conditional_edges("input_guard", lambda s: "finish" if s.get("blocked") else "planner",
                             {"finish": "finish", "planner": "planner"})
-    g.add_edge("planner", "researcher")
-    g.add_edge("researcher", "strategist")
-    g.add_edge("strategist", "copywriter")
-    g.add_edge("copywriter", "critic")
+    chain = ["planner"] + [name for name, _ in middle] + ["critic"]
+    for a, b in zip(chain, chain[1:]):
+        g.add_edge(a, b)
     g.add_conditional_edges("critic", nodes.route_after_critic,
-                            {"copywriter": "copywriter", "prepare_action": "prepare_action", "finish": "finish"})
+                            {writer: writer, "prepare_action": "prepare_action", "finish": "finish"})
     g.add_edge("prepare_action", "human_approval")
     g.add_conditional_edges("human_approval", nodes.route_after_approval,
                             {"publish": "publish", "critic": "critic", "human_approval": "human_approval",
@@ -86,11 +90,13 @@ def pending_approval(graph, thread_id: str) -> dict | None:  # the payload waiti
     return None
 
 
-def start_run(graph, brief: dict, thread_id: str | None = None) -> tuple[str, dict]:
+def start_run(graph, brief: dict, thread_id: str | None = None, architecture: str | None = None,
+              lessons_text: str = "(none yet)") -> tuple[str, dict]:
     thread_id = thread_id or uuid.uuid4().hex[:12]
     Brief(**{k: v for k, v in brief.items() if not k.startswith("_")})  # validate the form input
-    graph.invoke({"brief": brief, "run_id": thread_id, "usage": new_usage(), "handoffs": [], "events": []},
-                 _config(thread_id))
+    graph.invoke({"brief": brief, "run_id": thread_id, "usage": new_usage(), "handoffs": [], "events": [],
+                  "architecture": architecture or load_config().get("architecture", "team"),
+                  "lessons_text": lessons_text}, _config(thread_id))
     return thread_id, graph.get_state(_config(thread_id)).values
 
 

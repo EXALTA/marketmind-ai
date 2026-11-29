@@ -40,6 +40,8 @@ class Handoff(BaseModel):  # typed message from one agent to the next
 
 class CampaignState(TypedDict, total=False):
     run_id: str
+    architecture: Literal["team", "single", "workflow"]
+    lessons_text: str                 # approved lessons for this case (step 4/6)
     brief: dict                       # Brief as dict (dicts checkpoint cleanly)
     blocked: bool                     # set by the input guardrail
     block_reason: str
