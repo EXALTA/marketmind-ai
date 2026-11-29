@@ -2,7 +2,7 @@
 
 What this step adds (minimum bar: Orchestration, Planning, Human control and hooks):
 - `marketmind/x_config.yaml`  one versioned config: model IDs, temperatures, budgets, six-slot prompts
-- `marketmind/x4_x4_graph.py`     LangGraph graph: typed state, conditional edges, critic self-correction loop,
+- `marketmind/x4_graph.py`     LangGraph graph: typed state, conditional edges, critic self-correction loop,
                             `interrupt()` approval gate, SQLite checkpointer (stop and resume)
 - `marketmind/x4_nodes.py`     planner (model proposes, code validates), researcher (replans when evidence
                             contradicts the plan), strategist, copywriter, code-based critic, action agent,
