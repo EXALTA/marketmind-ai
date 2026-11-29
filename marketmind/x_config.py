@@ -11,6 +11,12 @@ import yaml
 
 PACKAGE_DIR = Path(__file__).resolve().parent  # marketmind/ folder
 PROJECT_DIR = PACKAGE_DIR.parent  # project root
+
+try:  # secrets and settings from .env (never committed); real environment variables win
+    from dotenv import load_dotenv
+    load_dotenv(PROJECT_DIR / ".env", override=False)
+except ImportError:
+    pass
 DATA_DIR = Path(os.getenv("DATA_DIR", PROJECT_DIR / "data_output"))  # outputs, databases, traces
 CONFIG_PATH = Path(os.getenv("MARKETMIND_CONFIG", PACKAGE_DIR / "x_config.yaml"))  # can point to an experiment config
 
