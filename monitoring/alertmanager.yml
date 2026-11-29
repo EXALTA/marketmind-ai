@@ -1,0 +1,10 @@
+route:
+  receiver: marketmind-app
+  group_wait: 10s
+  group_interval: 1m
+  repeat_interval: 1h
+receivers:
+  - name: marketmind-app
+    webhook_configs:
+      - url: http://app:8000/api/alerts     # shown in the app's Monitoring tab and banner
+        send_resolved: true

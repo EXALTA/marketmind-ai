@@ -21,3 +21,5 @@ data_output/chroma/
 eval/results/
 data_output/memory.db
 eval/playbook_frozen.json.bak
+data_output/runs.db
+data_output/alerts.jsonl

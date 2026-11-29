@@ -1,22 +1,79 @@
+# One command starts everything:  docker compose up --build
+# App http://localhost:8000 · Grafana http://localhost:3000 · Prometheus http://localhost:9090 · Alertmanager http://localhost:9093
+x-app: &app
+  build: .
+  env_file:
+    - path: .env
+      required: false
+  volumes:
+    - ./data_input:/app/data_input:ro
+    - ./data_output:/app/data_output
+    - models:/models
+  restart: unless-stopped
+
 services:
-  marketmind-api:
-    build: .
-    ports:
-      - "8000:8000"
-    volumes:
-      - ./data_output:/app/data_output
-      - ./eval:/app/eval
+  app:
+    <<: *app
+    ports: ["8000:8000"]
     environment:
-      LLM_PROVIDER: ollama
-      OLLAMA_URL: http://host.docker.internal:11434/api/chat
-      OLLAMA_MODEL: qwen3:4b
-    depends_on:
-      - prometheus
+      MARKETMIND_TOOLS: mcp
+      MCP_KNOWLEDGE_URL: http://mcp-knowledge:8101/mcp
+      MCP_ENGINE_URL: http://mcp-engine:8102/mcp
+      MCP_RECORDS_URL: http://mcp-records:8103/mcp
+      MCP_ACTION_URL: http://mcp-action:8104/mcp
+      MARKETMIND_VECTOR_STORE: chroma
+      CHROMA_HOST: chroma
+      CHROMA_PORT: "8000"
+      GRAFANA_PUBLIC_URL: ${GRAFANA_PUBLIC_URL:-http://localhost:3000}
+    depends_on: [mcp-knowledge, mcp-engine, mcp-records, mcp-action, chroma]
+
+  mcp-knowledge:
+    <<: *app
+    command: ["python", "-m", "mcp_servers.x3_knowledge_server", "--http", "--port", "8101"]
+    environment: {MARKETMIND_VECTOR_STORE: chroma, CHROMA_HOST: chroma, CHROMA_PORT: "8000"}
+    depends_on: [chroma]
+  mcp-engine:
+    <<: *app
+    command: ["python", "-m", "mcp_servers.x4_engine_server", "--http", "--port", "8102"]
+  mcp-records:
+    <<: *app
+    command: ["python", "-m", "mcp_servers.x5_records_server", "--http", "--port", "8103"]
+  mcp-action:
+    <<: *app
+    command: ["python", "-m", "mcp_servers.x5_action_server", "--http", "--port", "8104"]
+
+  chroma:
+    image: chromadb/chroma:latest
+    volumes: [chroma:/data]
+    restart: unless-stopped
 
   prometheus:
     image: prom/prometheus:latest
-    ports:
-      - "9090:9090"
+    ports: ["9090:9090"]
     volumes:
-      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+    depends_on: [app]
+    restart: unless-stopped
 
+  alertmanager:
+    image: prom/alertmanager:latest
+    ports: ["9093:9093"]
+    volumes: [./monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro]
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:latest
+    ports: ["3000:3000"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-change-me}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on: [prometheus]
+    restart: unless-stopped
+
+volumes:
+  models:
+  chroma:

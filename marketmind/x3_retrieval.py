@@ -47,7 +47,11 @@ def settings() -> dict:
                 "candidates": 20, "embedding_model": "BAAI/bge-small-en-v1.5",
                 "reranker_model": "cross-encoder/ms-marco-MiniLM-L-6-v2", "vector_store": "memory",
                 "allow_fallbacks": True}
-    return {**defaults, **(load_config().get("retrieval") or {})}
+    import os
+    merged = {**defaults, **(load_config().get("retrieval") or {})}
+    if os.getenv("MARKETMIND_VECTOR_STORE"):  # docker compose sets chroma
+        merged["vector_store"] = os.environ["MARKETMIND_VECTOR_STORE"]
+    return merged
 
 
 # ---------------------------------------------------------------- index
