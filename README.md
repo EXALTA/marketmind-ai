@@ -7,14 +7,14 @@ GenAI capstone project (teams of four).
 ## Status
 | Step | Area | State |
 |---|---|---|
-| 1 | Orchestration core: LangGraph, plan + replan, critic loop, approval gate, hooks, checkpointer | in review (see `STEP1_README.md`) |
-| 2 | Retrieval: BM25 + vectors (RRF), reranker, multi-query, Recall@5 | in review (see `STEP2_README.md`) |
-| 3 | FastMCP servers, ReAct specialists, single-agent baseline | in review (see `STEP3_README.md`) |
-| 4 | Memory: short-term trimming, long-term store, policy | in review (see `STEP4_README.md`, `docs/memory_policy.md`) |
-| 5 | Security: guardrail layers, threat model, red team | in review (see `STEP5_README.md`, `docs/threat_model.md`) |
-| 6 | Evaluation, Reflexion playbook, experiments E1-E4 | in review (see `STEP6_README.md`) |
-| 7 | Streaming web app, Grafana, CI eval gate, alert | in review (see `STEP7_README.md`) |
-| 8 | Online deployment and submission documents | in review (see `deploy/DEPLOY.md`, `docs/`) |
+| 1 | Orchestration core: LangGraph, plan + replan, critic loop, approval gate, hooks, checkpointer | done (see `STEP1_README.md`) |
+| 2 | Retrieval: BM25 + vectors (RRF), reranker, multi-query, Recall@5 | done (see `STEP2_README.md`) |
+| 3 | FastMCP servers, ReAct specialists, single-agent baseline | done (see `STEP3_README.md`) |
+| 4 | Memory: short-term trimming, long-term store, policy | done (see `STEP4_README.md`, `docs/memory_policy.md`) |
+| 5 | Security: guardrail layers, threat model, red team | done (see `STEP5_README.md`, `docs/threat_model.md`) |
+| 6 | Evaluation, Reflexion playbook, experiments E1-E4 | done (see `STEP6_README.md`) |
+| 7 | Streaming web app, Grafana, CI eval gate, alert | done (see `STEP7_README.md`) |
+| 8 | Online deployment and submission documents | done (see `deploy/DEPLOY.md`, `docs/`) |
 
 ## File map (prefix = module it belongs to)
 | Prefix | Module | Old desktop app | New files in `marketmind/` |
