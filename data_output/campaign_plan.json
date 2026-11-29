@@ -1,0 +1,162 @@
+{
+  "schema_version": "x4-campaign-plan-1.0",
+  "created_at": "2026-11-23T00:35:31+05:30",
+  "human_approval_required": true,
+  "publish_allowed": false,
+  "inputs": {
+    "objective": "Generate qualified B2B leads",
+    "audience": "B2B decision-makers and procurement teams in India",
+    "offer": "Book a product consultation",
+    "channels": [
+      "Instagram",
+      "Facebook",
+      "WhatsApp",
+      "Email"
+    ],
+    "tone": "Professional, clear, trustworthy",
+    "budget": "Small test budget"
+  },
+  "company_context": {
+    "company_name": "mitsubishi research",
+    "brand_name": "mitsubishi",
+    "products": "air conditioners and drones",
+    "target_customer": "defence and domestic customer",
+    "customer_problem": "energy",
+    "unique_selling_point": "power saving",
+    "location": "india",
+    "restrictions": "no"
+  },
+  "specialist_agents": {
+    "strategy_agent": {
+      "job": "Choose the campaign angle and audience message",
+      "campaign_angle": "Show how mitsubishi addresses energy with a clear, evidence-based benefit.",
+      "message_promise": "A practical next step for B2B decision-makers and procurement teams in India interested in air conditioners and drones."
+    },
+    "content_agent": {
+      "job": "Convert the strategy into channel-ready content briefs",
+      "opening_hook": "Is energy increasing your cost or effort?",
+      "proof_point": "power saving",
+      "tone": "Professional, clear, trustworthy",
+      "content_rule": "One message, one proof point, one CTA per asset."
+    },
+    "lead_agent": {
+      "job": "Capture and qualify interested prospects",
+      "lead_fields": [
+        "name",
+        "company",
+        "phone_or_email",
+        "location",
+        "requirement",
+        "timeline"
+      ],
+      "qualification_questions": [
+        "What problem are you trying to solve?",
+        "What product or capacity do you need?",
+        "When do you want a discussion or quotation?"
+      ],
+      "handoff": "Human sales review before any quotation or commitment."
+    },
+    "measurement_agent": {
+      "job": "Measure campaign quality before scaling",
+      "metrics": [
+        "reach",
+        "engagement rate",
+        "qualified leads",
+        "cost per qualified lead",
+        "response time",
+        "conversion rate"
+      ],
+      "review_rule": "Review results after a small test; do not scale automatically."
+    }
+  },
+  "channel_plan": [
+    {
+      "channel": "Instagram",
+      "role": "Awareness and visual education",
+      "recommended_format": "Short reel or carousel with one benefit",
+      "primary_cta": "Learn more"
+    },
+    {
+      "channel": "Facebook",
+      "role": "Reach and social proof",
+      "recommended_format": "Educational post or customer problem carousel",
+      "primary_cta": "Send a message"
+    },
+    {
+      "channel": "WhatsApp",
+      "role": "High-intent conversation and lead qualification",
+      "recommended_format": "Short offer message with one reply CTA",
+      "primary_cta": "Reply CONSULTATION"
+    },
+    {
+      "channel": "Email",
+      "role": "Trust-building and follow-up",
+      "recommended_format": "Problem, evidence, offer, and reply CTA",
+      "primary_cta": "Book a consultation"
+    }
+  ],
+  "source_references": [
+    {
+      "chunk_id": "profile:usp",
+      "source_ref": "company_profile.usp",
+      "source_date": "2026-11-18T15:22:54+05:30",
+      "score": 1.0,
+      "evidence_text": "Unique selling point: power saving"
+    },
+    {
+      "chunk_id": "profile:target_customer",
+      "source_ref": "company_profile.target_customer",
+      "source_date": "2026-11-18T15:22:54+05:30",
+      "score": 0.309755,
+      "evidence_text": "Target customer: defence and domestic customer"
+    },
+    {
+      "chunk_id": "source_text:1",
+      "source_ref": "knowledge_base.source_text[1]",
+      "source_date": "2026-11-18T15:22:54+05:30",
+      "score": 0.293647,
+      "evidence_text": "MOSETA Solar AC Company/product description: Energy-efficient air conditioner for homes, offices, schools, banks and institutions. Customer problem: High electricity bill, unreliable cooling, expensive operation and need for dependable service. Key benefits: Energy efficiency, reliable cooling, green technology, professional support and suitable options for institutional use."
+    },
+    {
+      "chunk_id": "profile:customer_problem",
+      "source_ref": "company_profile.customer_problem",
+      "source_date": "2026-11-18T15:22:54+05:30",
+      "score": 0.257647,
+      "evidence_text": "Customer problem: energy"
+    }
+  ],
+  "safety_and_approval": {
+    "no_auto_publish": true,
+    "no_auto_messaging": true,
+    "claims_must_be_verified": true,
+    "human_review_before_release": true
+  },
+  "local_llm": {
+    "provider": "Ollama",
+    "model": "qwen3:4b",
+    "endpoint": "http://localhost:11434/api/chat",
+    "generation_mode": "local_only"
+  },
+  "qwen3_output": {
+    "Instagram": {
+      "draft": "Mitsubishi: Power-saving air conditioners for energy-efficient cooling in India.",
+      "claims_to_verify": []
+    },
+    "Facebook": {
+      "draft": "Mitsubishi: Power-saving air conditioners to address energy challenges in Indian businesses.",
+      "claims_to_verify": [
+        "address energy challenges"
+      ]
+    },
+    "WhatsApp": {
+      "draft": "Mitsubishi: Power-saving air conditioners for Indian businesses. Reply 'CONSULTATION' for details.",
+      "claims_to_verify": [
+        "Reply 'CONSULTATION' for details"
+      ]
+    },
+    "Email": {
+      "draft": "Mitsubishi: Power-saving air conditioners for energy-efficient cooling in India.",
+      "claims_to_verify": []
+    }
+  }
+}

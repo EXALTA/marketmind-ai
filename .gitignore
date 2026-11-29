@@ -1,0 +1,18 @@
+# secrets - never commit
+.env
+*.key
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# runtime data created by the app
+data_output/checkpoints.sqlite*
+data_output/mock_portal.db
+data_output/traces.jsonl
+eval/generation_progress.json
+eval/generation_debug.log
+
+# real leads contain personal data - keep them local
+data_output/leads.jsonl
