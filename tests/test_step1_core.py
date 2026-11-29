@@ -115,7 +115,8 @@ def test_critic_accepts_grounded_number():
 def test_happy_path_publishes_after_approval():
     s = run_pipeline(BRIEF, [approve])
     assert s["published"]["mock"] and s["plan"]["steps"][-1]["status"] == "done"
-    assert all(c["passage_id"].startswith("kb:") for d in s["drafts"] for c in d["claims"])
+    evidence_ids = {e["id"] for e in s["evidence"]}
+    assert all(c["passage_id"] in evidence_ids for d in s["drafts"] for c in d["claims"])
 
 
 def test_critic_loop_fixes_bad_first_draft():
