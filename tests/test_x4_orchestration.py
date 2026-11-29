@@ -2,16 +2,16 @@
 
 import json
 
-from marketmind import approval, nodes
-from marketmind.hooks import call_tool, new_usage, scrub
-from marketmind.state import Plan
+from marketmind import x5_approval as approval, x4_nodes as nodes
+from marketmind.x6_hooks import call_tool, new_usage, scrub
+from marketmind.x4_state import Plan
 
 BRIEF = {"product": "MOSETA Solar AC", "audience": "homeowners", "channels": ["Instagram", "WhatsApp"],
          "objective": "Generate leads", "tone": "clear"}
 
 
 def run_pipeline(brief, decisions):
-    """Runs the nodes in the same order and with the same routing as graph.py (no LangGraph needed)."""
+    """Runs the nodes in the same order and with the same routing as x4_graph.py (no LangGraph needed)."""
     state = {"brief": brief, "handoffs": [], "events": []}
 
     def apply(update):

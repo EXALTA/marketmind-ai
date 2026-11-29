@@ -9,7 +9,7 @@ import json
 import sqlite3
 import time
 
-from .config import DATA_DIR
+from .x_config import DATA_DIR
 
 PORTAL_DB = DATA_DIR / "mock_portal.db"
 

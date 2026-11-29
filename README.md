@@ -16,13 +16,25 @@ GenAI capstone project (teams of four).
 | 7 | Streaming web app, Grafana, CI eval gate, alert | planned |
 | 8 | Online deployment and submission documents | planned |
 
+## File map (prefix = module it belongs to)
+| Prefix | Module | Old desktop app | New files in `marketmind/` |
+|---|---|---|---|
+| x1 | Ingestion | `x1.py` | `x1_ingest.py` |
+| x2 | Content baseline | `x2.py` | (fixed workflow baseline C0, step 6) |
+| x3 | Retrieval | `x3.py` | `x3_retrieval.py` |
+| x4 | Orchestration and agents | `x4.py`, `x4_feedback.py` | `x4_graph.py`, `x4_nodes.py`, `x4_state.py`, `x4_cli.py` |
+| x5 | Approval, leads and actions | `x5.py` | `x5_approval.py`, `x5_outbox.py` |
+| x6 | Evaluation and security | `x6.py`, `guardrails.py` | `x6_hooks.py` |
+| x7 | API, web app, deployment | `x7_api.py` | (step 7) |
+| x_ | Shared by all modules | `settings.py`, `llm_client.py` | `x_config.py`, `x_config.yaml`, `x_llm.py` |
+
 ## Quick start (Windows PowerShell)
     py -m venv .venv
     .\.venv\Scripts\Activate.ps1
     pip install -r requirements.txt
     python -m pytest -q tests
     $env:MARKETMIND_PROVIDER="fake"      # offline demo, no API key
-    python -m marketmind.cli run --brief examples/brief_moseta.json --thread demo1
+    python -m marketmind.x4_cli run --brief examples/brief_moseta.json --thread demo1
 
 ## Rules this project follows
 1. The model proposes; code and people decide.

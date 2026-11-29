@@ -8,8 +8,8 @@ import pytest
 pytest.importorskip("langgraph")
 pytest.importorskip("langgraph.checkpoint.sqlite")
 
-from marketmind.graph import build_graph, decide, open_checkpointer, pending_approval, resume_run, start_run
-from marketmind.config import DATA_DIR
+from marketmind.x4_graph import build_graph, decide, open_checkpointer, pending_approval, resume_run, start_run
+from marketmind.x_config import DATA_DIR
 
 BRIEF = {"product": "MOSETA Solar AC", "audience": "homeowners", "channels": ["WhatsApp"], "objective": "leads"}
 

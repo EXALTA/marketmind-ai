@@ -12,7 +12,7 @@ import re
 from collections import Counter
 from functools import lru_cache
 
-from .config import DATA_DIR
+from .x_config import DATA_DIR
 
 KB_FILE = DATA_DIR / "knowledge_base.json"
 STOP = set("a an and are as at be by for from has have in is it its of on or our that the this to with you your".split())

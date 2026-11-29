@@ -1,4 +1,4 @@
-"""Loads the single versioned config (marketmind/config.yaml) and builds six-slot prompts."""
+"""Loads the single versioned config (marketmind/x_config.yaml) and builds six-slot prompts."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ import yaml
 PACKAGE_DIR = Path(__file__).resolve().parent  # marketmind/ folder
 PROJECT_DIR = PACKAGE_DIR.parent  # project root
 DATA_DIR = Path(os.getenv("DATA_DIR", PROJECT_DIR / "data_output"))  # outputs, databases, traces
-CONFIG_PATH = Path(os.getenv("MARKETMIND_CONFIG", PACKAGE_DIR / "config.yaml"))  # can point to an experiment config
+CONFIG_PATH = Path(os.getenv("MARKETMIND_CONFIG", PACKAGE_DIR / "x_config.yaml"))  # can point to an experiment config
 
 SLOTS = ("role", "context", "task", "constraints", "format", "examples")  # the six prompt slots from class
 

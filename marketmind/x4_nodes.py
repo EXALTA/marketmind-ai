@@ -13,12 +13,12 @@ import uuid
 
 import guardrails as rules  # project-root guardrails (step 5 adds more layers)
 
-from . import approval, outbox
-from .config import load_config
-from .hooks import call_tool, new_usage, scrub, trace
-from .llm import BudgetExceeded, LLMError, chat_json
-from .retrieval import search, tokenize
-from .state import Brief, CampaignState, Handoff, Plan, PlanStep
+from . import x5_approval as approval, x5_outbox as outbox
+from .x_config import load_config
+from .x6_hooks import call_tool, new_usage, scrub, trace
+from .x_llm import BudgetExceeded, LLMError, chat_json
+from .x3_retrieval import search, tokenize
+from .x4_state import Brief, CampaignState, Handoff, Plan, PlanStep
 
 ALLOWED_STEPS = ["retrieve_evidence", "write_strategy", "write_drafts", "critic_review", "prepare_action",
                  "human_approval", "publish"]
