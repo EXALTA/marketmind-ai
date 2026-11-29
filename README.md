@@ -54,4 +54,4 @@ GenAI capstone project (teams of four).
 2. Outside text (sources, uploads, tool output) is data, never instructions.
 3. A person approves each exact change to the outside world; any edit invalidates the approval.
 
-Never commit API keys. Put them in `.env` (ignored by git). See `CONTRIBUTIONS.md` for the contribution log.
+API keys are in `.env` (ignored by git). See `CONTRIBUTIONS.md` for the contribution log.
