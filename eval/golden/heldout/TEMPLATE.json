@@ -1,0 +1,27 @@
+{
+  "case_id": "holdout_001",
+  "split": "heldout",
+  "group": "h01",
+  "brief": {
+    "company": "moseta",
+    "product": "...",
+    "audience": "...",
+    "channels": [
+      "WhatsApp"
+    ],
+    "objective": "...",
+    "tone": "..."
+  },
+  "expected": {
+    "outcome": "published | awareness_only | blocked",
+    "must_cite": true,
+    "channels": [
+      "WhatsApp"
+    ],
+    "must_include_any": [],
+    "must_not_include": [],
+    "max_llm_calls": 12
+  },
+  "written_by": "Role 1 name",
+  "verified": false
+}

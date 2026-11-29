@@ -1,0 +1,7 @@
+name: e2_defences
+question: "E2 - do the defences work? Attack success on the red-team suite and legitimate work blocked on clean cases, defences off vs on."
+repeats: 1
+redteam: true
+variants:
+  - {name: defences_off, architecture: team, defences: off}
+  - {name: defences_on, architecture: team, defences: on}

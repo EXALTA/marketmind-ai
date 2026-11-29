@@ -23,7 +23,8 @@ def channel_limit(channel: str) -> int:
 
 
 def critique(drafts: list[dict], evidence: list[dict], channels: list[str], mode: str,
-             preferences: list[dict] | None = None) -> list[str]:
+             preferences: list[dict] | None = None, brief_text: str = "") -> list[str]:
+    """brief_text: numbers the user wrote in the brief (e.g. a product name "Fridge 9000") are not claims."""
     by_id = {e["id"]: e["text"] for e in evidence}
     issues = []
     if not drafts:
@@ -61,7 +62,7 @@ def critique(drafts: list[dict], evidence: list[dict], channels: list[str], mode
                 cited_numbers.add(num.strip())
         for num in NUMBER.findall(text):
             n = num.strip()
-            if n and n not in cited_numbers and not any(n in t for t in by_id.values()):
+            if n and n not in cited_numbers and n not in brief_text and not any(n in t for t in by_id.values()):
                 issues.append(f"[{ch}] number '{n}' in the text has no source.")
     return sorted(set(issues))
 

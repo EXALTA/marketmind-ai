@@ -241,12 +241,22 @@ def workflow_write(state: CampaignState) -> dict:  # C0: one fixed prompt, no to
 
 # ---------------------------------------------------------------- 6. critic: checks written in code
 
+def critic_enabled() -> bool:  # E4 ablation: MARKETMIND_CRITIC=off skips the claim-verifier critic
+    import os
+    env = os.getenv("MARKETMIND_CRITIC", "").lower()
+    return env != "off" if env in ("on", "off") else bool((load_config().get("critic") or {}).get("enabled", True))
+
+
 def critic(state: CampaignState) -> dict:  # calls the rules engine through the engine tool (same code as x4_rules)
     brief = Brief(**state["brief"])
+    if not critic_enabled():
+        return {"issues": [], "critic_rounds": state.get("critic_rounds", 0),
+                "plan": _mark(state["plan"], "critic_review", "skipped", "critic disabled (ablation)"),
+                "events": [_event("critic", issues=[], round=0, disabled=True)]}
     result, usage = call_tool("critic", "check_claims", state["usage"], state["run_id"],
                               drafts=state.get("drafts", []), passage_ids=[e["id"] for e in state.get("evidence", [])],
                               channels=brief.channels, mode=state.get("mode", "grounded"),
-                              preferences=state.get("preferences", []))
+                              preferences=state.get("preferences", []), brief_text=brief.product)
     if result.get("ok"):
         issues = result["data"]["issues"]
     elif not state.get("drafts"):
