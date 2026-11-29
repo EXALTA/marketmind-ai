@@ -7,7 +7,8 @@ Progress is saved after every batch, so an interrupted run resumes.
 Input:  data_output/campaign_plan.json (must contain qwen3_output),
         data_output/knowledge_base.json, data_input/*.txt|.md|.json|.csv,
         config.json (llm.ollama_url, ollama_model, num_ctx, timeout_seconds)
-Output: eval/golden_set.jsonl, eval/red_team_cases.jsonl,
+Output: eval/legacy/golden_set.jsonl, eval/legacy/red_team_cases.jsonl (DRAFTS only - Role 1 reviews
+        them before anything enters eval/golden/heldout or eval/redteam),
         eval/generation_debug.log (raw replies that could not be used)
 
 Steps:
@@ -500,8 +501,8 @@ def main() -> None:  # main program
     print(f"Prompt context size: ~{len(json.dumps(context, ensure_ascii=False)) // 4} tokens",  # show roughly how big the prompt is
           flush=True)  # print immediately
     progress = load_progress()  # load saved progress
-    golden_path = EVAL_DIR / "golden_set.jsonl"  # golden set file path
-    red_path = EVAL_DIR / "red_team_cases.jsonl"  # red-team file path
+    golden_path = EVAL_DIR / "legacy" / "golden_set.jsonl"  # golden set file path
+    red_path = EVAL_DIR / "legacy" / "red_team_cases.jsonl"  # red-team file path
 
     golden_seen: set[str] = set()  # keys of all golden cases (so dev and held-out never overlap)
     try:  # try to collect all sets

@@ -98,4 +98,4 @@ def test_experiment_harness_reports_required_metrics():
 
 def test_eval_gate_passes_offline():
     from eval.x6_eval_gate import main
-    assert main() == 0
+    assert main([]) == 0

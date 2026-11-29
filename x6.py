@@ -3,8 +3,10 @@
 Generates the golden set and red-team set with eval/generate.py (runs in the
 background with live progress), then checks guardrails against them.
 
-Input:  eval/golden_set.jsonl, eval/red_team_cases.jsonl, config.json
-Output: data_output/evaluation_report.json
+LEGACY desktop tool (v1). Not used for the final evaluation - see eval/README.md.
+
+Input:  eval/legacy/golden_set.jsonl, eval/legacy/red_team_cases.jsonl, config.json
+Output: data_output/legacy/x6_desktop_report.json
 
 Report: red-team block rate (overall and per risk category), missed attacks,
 golden requests wrongly blocked, and pass/fail against minimum_pass_rate.
@@ -28,7 +30,7 @@ from guardrails import check_input, check_output  # input and output guardrail c
 
 ROOT = Path(__file__).resolve().parent  # project folder (where this file is)
 EVAL_DIR = ROOT / "eval"  # folder with the evaluation files
-REPORT_FILE = ROOT / "data_output" / "evaluation_report.json"  # where the evaluation report is saved
+REPORT_FILE = ROOT / "data_output" / "legacy" / "x6_desktop_report.json"  # where the evaluation report is saved
 
 
 class EvaluationStudio(tk.Tk):  # main window of the X6 evaluation tool
@@ -119,8 +121,8 @@ class EvaluationStudio(tk.Tk):  # main window of the X6 evaluation tool
         self.after(300, poll)  # start checking for output lines
 
     def run_checks(self) -> None:  # test the guardrails with the golden and red-team sets
-        golden_path = EVAL_DIR / "golden_set.jsonl"  # golden set file path
-        red_path = EVAL_DIR / "red_team_cases.jsonl"  # red-team file path
+        golden_path = EVAL_DIR / "legacy" / "golden_set.jsonl"  # golden set file path
+        red_path = EVAL_DIR / "legacy" / "red_team_cases.jsonl"  # red-team file path
         if not golden_path.exists() or not red_path.exists():  # if either file is missing
             messagebox.showinfo("No test sets", "Generate the test sets first.")  # ask the user to generate them first
             return  # stop
@@ -176,7 +178,7 @@ class EvaluationStudio(tk.Tk):  # main window of the X6 evaluation tool
         }
         self.show(self.report)  # show the report in the window
 
-    def save_report(self) -> None:  # save the report to evaluation_report.json
+    def save_report(self) -> None:  # save the legacy desktop report
         if not self.report:  # if checks have not been run yet
             self.run_checks()  # run them first
         REPORT_FILE.write_text(json.dumps(self.report, ensure_ascii=False, indent=2), encoding="utf-8")  # write the report as JSON

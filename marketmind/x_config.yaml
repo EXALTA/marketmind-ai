@@ -54,6 +54,7 @@ critic:
 evaluation:
   min_task_success: 0.85           # CI eval gate on the development cases
   min_recall_at_5: 0.85            # CI gate on retrieval
+  max_false_block_rate: 0.1       # red team: clean briefs wrongly blocked
   repeats_final: 3                 # repeat the final held-out comparison to show variation
 
 budgets:                           # enforced by hooks (pre-tool) and the LLM client
