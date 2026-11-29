@@ -14,7 +14,7 @@ GenAI capstone project (teams of four).
 | 5 | Security: guardrail layers, threat model, red team | in review (see `STEP5_README.md`, `docs/threat_model.md`) |
 | 6 | Evaluation, Reflexion playbook, experiments E1-E4 | in review (see `STEP6_README.md`) |
 | 7 | Streaming web app, Grafana, CI eval gate, alert | in review (see `STEP7_README.md`) |
-| 8 | Online deployment and submission documents | planned |
+| 8 | Online deployment and submission documents | in review (see `deploy/DEPLOY.md`, `docs/`) |
 
 ## File map (prefix = module it belongs to)
 | Prefix | Module | Old desktop app | New files in `marketmind/` |
@@ -40,6 +40,14 @@ GenAI capstone project (teams of four).
     python -m pytest -q tests
     $env:MARKETMIND_PROVIDER="fake"      # offline demo, no API key
     python -m marketmind.x4_cli run --brief examples/brief_moseta.json --thread demo1
+
+## Documents for the submission
+- `docs/architecture.md` - diagram + one request start to finish + model/code/people table
+- `docs/threat_model.md`, `docs/memory_policy.md` - one page each
+- `docs/evaluation_report_template.md`, `eval/experiment_log.md`, `CONTRIBUTIONS.md`
+- `docs/submission_checklist.md` - every guide requirement and its evidence, plus what the team still has to do
+- `docs/slides_outline.md`
+- `deploy/DEPLOY.md` - online with Docker (HTTPS via Caddy) or without Docker (systemd + nginx)
 
 ## Rules this project follows
 1. The model proposes; code and people decide.

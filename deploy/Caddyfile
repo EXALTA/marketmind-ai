@@ -1,0 +1,12 @@
+# Caddy gets and renews HTTPS certificates automatically.
+# Replace the domains with yours and point their DNS A-records to the server IP.
+marketmind.example.com {
+	encode gzip
+	reverse_proxy app:8000 {
+		flush_interval -1          # stream Server-Sent Events immediately
+	}
+}
+
+grafana.marketmind.example.com {
+	reverse_proxy grafana:3000      # Grafana has its own login (GRAFANA_ADMIN_PASSWORD)
+}
