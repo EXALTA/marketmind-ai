@@ -16,3 +16,6 @@ eval/generation_debug.log
 
 # real leads contain personal data - keep them local
 data_output/leads.jsonl
+data_output/passages.jsonl
+data_output/chroma/
+eval/results/

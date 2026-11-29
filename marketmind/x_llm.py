@@ -96,6 +96,11 @@ def _fake_plan(ctx: dict) -> dict:
     return {"steps": [{"name": s, "goal": f"{s.replace('_', ' ')} for the brief"} for s in steps]}
 
 
+@fake_responder("query_rewriter")
+def _fake_rewrite(ctx: dict) -> dict:
+    return {"queries": [ctx.get("query", "") + " product details"]}
+
+
 @fake_responder("strategist")
 def _fake_strategy(ctx: dict) -> dict:
     evidence = ctx.get("evidence_list", [])
