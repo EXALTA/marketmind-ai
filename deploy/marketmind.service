@@ -1,0 +1,17 @@
+# systemd unit for running WITHOUT Docker (Option B in DEPLOY.md)
+# sudo cp deploy/marketmind.service /etc/systemd/system/ && sudo systemctl enable --now marketmind
+[Unit]
+Description=MarketMind AI web app
+After=network.target
+
+[Service]
+User=marketmind
+WorkingDirectory=/opt/marketmind-ai
+EnvironmentFile=/opt/marketmind-ai/.env
+Environment=MARKETMIND_TOOLS=mcp
+ExecStart=/opt/marketmind-ai/.venv/bin/uvicorn marketmind.x7_app:app --host 127.0.0.1 --port 8000 --workers 1
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

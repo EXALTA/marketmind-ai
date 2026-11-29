@@ -23,3 +23,7 @@ data_output/memory.db
 eval/playbook_frozen.json.bak
 data_output/runs.db
 data_output/alerts.jsonl
+
+# private exam preparation - keep local, never commit
+*viva*
+*PRIVATE*
