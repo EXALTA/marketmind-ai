@@ -51,12 +51,20 @@ jobs:
       - name: Eval gate on the real model
         run: python -m eval.x6_eval_gate
       - name: Experiments
+        if: ${{ !cancelled() }}
         run: |
           if [ "${{ inputs.experiment }}" = all ]; then list="e1_architecture e2_defences e3_playbook e4_critic"; else list="${{ inputs.experiment }}"; fi
+          failed=""
           for e in $list; do
-            python -m eval.x6_experiments --config eval/experiments/$e.yaml --split ${{ inputs.split }} --repeats ${{ inputs.repeats }}
+            if [ "$e" = e3_playbook ] && [ ! -f eval/playbook_frozen.json ]; then
+              echo "::warning::E3 skipped: no eval/playbook_frozen.json yet (run reflexion on the laptop, review lessons, freeze, commit)"
+              continue
+            fi
+            python -m eval.x6_experiments --config eval/experiments/$e.yaml --split ${{ inputs.split }} --repeats ${{ inputs.repeats }} || failed="$failed $e"
           done
+          if [ -n "$failed" ]; then echo "::error::failed experiments:$failed"; exit 1; fi
       - name: Red team (defences off and on)
+        if: ${{ !cancelled() }}
         run: python -m eval.redteam.x6_redteam --defences both
       - name: Upload results (download from the run page; traces are PII-scrubbed)
         if: always()
