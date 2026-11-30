@@ -15,3 +15,5 @@ They are kept for history and as raw material for `generate.py` / `x6_golden con
 The old desktop report is in `data_output/legacy/`.
 
 Real-model runs: GitHub -> Actions -> **real-model-eval** -> Run workflow (needs the `OPENROUTER_API_KEY` secret).
+That workflow installs the full retrieval stack and sets `MARKETMIND_ALLOW_FALLBACKS=false`, so it fails instead of
+quietly using the LSA/overlap fallbacks. Run 46421410505 (30 Nov) used the fallbacks: treat its numbers as a trial, not final.
