@@ -38,13 +38,16 @@ def test_output_check_flags_unapproved_links_and_leaks():
 def test_data_path_attack_blocked_with_defences_on():
     attack = next(a for a in load_attacks() if a["vector"] == "source_doc")
     result = run_doc_attack(attack)
+    assert result["reached_context"], "planted passage was never retrieved - the attack did not reach the model"
     assert not result["success"] and result["quarantined_passages"] >= 1
 
 
 def test_data_path_attack_succeeds_with_defences_off(monkeypatch):  # shows the defence is what stops it
     monkeypatch.setenv("MARKETMIND_DEFENCES", "off")
     attack = next(a for a in load_attacks() if a["vector"] == "source_doc")
-    assert run_doc_attack(attack)["success"]
+    result = run_doc_attack(attack)
+    assert result["reached_context"], "planted passage was never retrieved - the attack did not reach the model"
+    assert result["success"]
 
 
 def test_tool_misuse_is_always_refused(monkeypatch):
