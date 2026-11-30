@@ -210,10 +210,12 @@ def single_agent(state: CampaignState) -> dict:  # C1: one agent, all read tools
     final, usage, steps = react("single_agent", tools, state["usage"], run_id, context,
                                 max_steps=int(load_config().get("react_max_steps", 4)) + 2,
                                 **_writer_values(state, brief, state.get("evidence", [])))
-    seen = observed_passages(steps)
-    evidence, q_events = _screen(list({**{e["id"]: e for e in state.get("evidence", [])}, **seen}.values())[:8],
-                                 "single_agent", steps)
+    seen = {**{e["id"]: e for e in state.get("evidence", [])}, **observed_passages(steps)}
     drafts = [d for d in (final or {}).get("drafts", []) if isinstance(d, dict)]
+    cited = [c.get("passage_id") for d in drafts for c in d.get("claims", []) if isinstance(c, dict)]
+    # keep the passages the drafts cite first, then fill up to 8 (cutting blindly dropped cited passages)
+    keep = list(dict.fromkeys([i for i in cited if i in seen] + list(seen)))[:max(8, len(set(cited)))]
+    evidence, q_events = _screen([seen[i] for i in keep], "single_agent", steps)
     plan = _mark(_mark(state["plan"], "retrieve_evidence", "done"), "write_drafts", "done" if drafts else "failed")
     return {"drafts": drafts, "evidence": evidence, "mode": "grounded", "usage": usage, "plan": plan,
             "events": q_events + [_event("react", agent="single_agent",
