@@ -4,17 +4,17 @@ name: real-model-eval
 on:
   workflow_dispatch:
     inputs:
-      experiment: all
+      experiment: 
         description: "Experiment config"
         type: choice
         options: [e1_architecture, e2_defences, e3_playbook, e4_critic, all]
-        default: e1_architecture
-      split: dev
+        default: all
+      split: 
         description: "Case split (heldout needs 40+ human-verified cases)"
         type: choice
         options: [dev, heldout]
         default: dev
-      repeats: 1
+      repeats: 
         description: "Repeats per case"
         default: "1"
 
