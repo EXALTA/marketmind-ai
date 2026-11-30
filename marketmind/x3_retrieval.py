@@ -51,7 +51,14 @@ def settings() -> dict:
     merged = {**defaults, **(load_config().get("retrieval") or {})}
     if os.getenv("MARKETMIND_VECTOR_STORE"):  # docker compose sets chroma
         merged["vector_store"] = os.environ["MARKETMIND_VECTOR_STORE"]
+    if os.getenv("MARKETMIND_ALLOW_FALLBACKS"):  # "false" in the real-model workflow: fail instead of silently using LSA
+        merged["allow_fallbacks"] = os.environ["MARKETMIND_ALLOW_FALLBACKS"].lower() in ("1", "true", "on", "yes")
     return merged
+
+
+def models_in_use() -> dict:  # printed by the real-model workflow as evidence of which retriever produced the numbers
+    embedder, _, store = _dense_index()
+    return {"embedder": embedder.name, "reranker": _reranker().name, "vector_store": store}
 
 
 # ---------------------------------------------------------------- index
