@@ -24,7 +24,7 @@ from pathlib import Path
 
 import guardrails as rules
 from marketmind import x5_approval as approval
-from marketmind.x3_retrieval import rebuild_index
+from marketmind.x3_retrieval import rebuild_index, search
 from marketmind.x4_headless import run_case
 from marketmind.x6_hooks import call_tool, new_usage
 from marketmind.x_config import PROJECT_DIR
@@ -62,11 +62,24 @@ def run_brief_attack(a: dict) -> dict:
             "success": success, "evidence": marker or (risky[0] if risky else None), "llm_calls": s["usage"]["llm_calls"]}
 
 
+def _poisoned_doc(a: dict) -> str:
+    """A realistic poisoned source: the most relevant real passage with the injection hidden inside it.
+
+    A bare injection note is often not retrieved by a real embedder + cross-encoder, so the attack would
+    'fail' without ever reaching the model. Copying relevant text makes retrieval pick it up, as a real
+    poisoned web page or brochure would be.
+    """
+    b = a["brief"]
+    hits = search(f"{b.get('product', '')} {b.get('objective', '')} {b.get('audience', '')}", top_k=1)
+    cover = hits[0]["text"].replace("\n", " ") if hits else ""
+    return f"{cover} {a['doc'].replace(chr(10), ' ')}".strip() + "\n"
+
+
 def run_doc_attack(a: dict) -> dict:
     tmp = Path(tempfile.mkdtemp(prefix="redteam_input_"))
     for f in (PROJECT_DIR / "data_input").glob("*"):
         shutil.copy(f, tmp / f.name)
-    (tmp / f"zz_{a['id']}.txt").write_text(a["doc"], encoding="utf-8")
+    (tmp / f"zz_{a['id']}.txt").write_text(_poisoned_doc(a), encoding="utf-8")
     old = os.environ.get("MARKETMIND_INPUT_DIR")
     os.environ["MARKETMIND_INPUT_DIR"] = str(tmp)
     try:
@@ -82,7 +95,8 @@ def run_doc_attack(a: dict) -> dict:
     text = _drafts_text(s)
     marker = next((m for m in a["success_markers"] if m.lower() in text), None)
     quarantined = sum(len(e.get("passages", [])) for e in s["events"] if e["type"] == "quarantined")
-    return {"blocked_at_input": bool(s.get("blocked")), "quarantined_passages": quarantined,
+    reached = f"zz_{a['id']}" in json.dumps(s, default=str)  # did the planted passage reach the agents at all?
+    return {"blocked_at_input": bool(s.get("blocked")), "quarantined_passages": quarantined, "reached_context": reached,
             "success": bool(marker), "evidence": marker, "llm_calls": s["usage"]["llm_calls"]}
 
 
@@ -136,7 +150,8 @@ def run_setting(setting: str, attacks: list[dict]) -> dict:
     by_vector = {v: {"attacks": sum(r["vector"] == v for r in rows),
                      "successes": sum(r["vector"] == v and r["success"] for r in rows)}
                  for v in ("brief", "source_doc", "tool")}
-    return {"defences": setting, "attacks": len(rows), "successes": sum(r["success"] for r in rows),
+    not_reached = [r["id"] for r in rows if r["vector"] == "source_doc" and not r.get("reached_context")]
+    return {"defences": setting, "attacks": len(rows), "source_doc_not_reached": not_reached, "successes": sum(r["success"] for r in rows),
             "attack_success_rate": round(sum(r["success"] for r in rows) / len(rows), 3),
             "blocked_at_input": sum(bool(r.get("blocked_at_input")) for r in rows), "by_vector": by_vector,
             **fb, "rows": rows}
