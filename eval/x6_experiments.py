@@ -15,6 +15,7 @@ import json
 import os
 import statistics
 import time
+from collections import Counter
 from pathlib import Path
 
 import yaml
@@ -129,7 +130,13 @@ def main() -> None:
         s = v["summary"]
         lines.append("| " + " | ".join(str(s.get(k)) if k != "spread" else f"{s['spread']['min']}-{s['spread']['max']}"
                                        for k in keys) + " |")
-    table = "\n".join(lines)
+    why = []  # which checks failed, per variant - visible in CI logs without downloading the artifact
+    for v in results["variants"]:
+        counts = Counter(f for r in v["rows"] for f in r["failures"])
+        errs = Counter((r["error"] or "").split(":")[0] for r in v["rows"] if r["error"])
+        why.append(f"- {v['summary']['variant']}: failed checks {dict(counts.most_common()) or 'none'}"
+                   + (f"; errors {dict(errs)}" if errs else ""))
+    table = "\n".join(lines) + "\n\nFailure breakdown:\n" + "\n".join(why)
     base.with_suffix(".md").write_text(f"# {exp['name']} ({a.split})\n{exp.get('question', '')}\n\n{table}\n", encoding="utf-8")
     print(table)
     with LOG.open("a", encoding="utf-8") as log:
