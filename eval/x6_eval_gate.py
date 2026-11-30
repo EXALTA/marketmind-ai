@@ -19,7 +19,7 @@ import sys
 
 from eval.retrieval.x3_recall_at_k import evaluate, load_queries
 from eval.x6_checker import check_case
-from eval.x6_golden import load, load_raw
+from eval.x6_golden import load, load_raw, validate
 from marketmind.x4_headless import run_case
 from marketmind.x_config import load_config
 
@@ -73,6 +73,11 @@ def main(argv: list[str] | None = None) -> int:
         print(line)
 
     raw = load_raw("heldout")
+    if raw:  # rules (written by a person, groups not shared with dev, seal unchanged) apply as soon as cases exist
+        errors, _ = validate()
+        checks.append(not errors)
+        for e in errors[:10]:
+            print("  held-out rule:", e)
     if raw and all(c.get("verified") for c in raw):
         h_success, h_violations, _ = score(load("heldout"))
         checks.append(h_success >= min_success and h_violations == 0)

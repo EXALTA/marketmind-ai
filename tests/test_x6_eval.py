@@ -99,3 +99,24 @@ def test_experiment_harness_reports_required_metrics():
 def test_eval_gate_passes_offline():
     from eval.x6_eval_gate import main
     assert main([]) == 0
+
+
+def test_kappa_undefined_when_one_class():
+    assert cohen_kappa([True, True], [True, True]) is None
+
+
+def test_judge_sheet_round_trip(tmp_path, monkeypatch):
+    import csv
+    from eval import x6_judge as j
+    monkeypatch.setattr(j, "LABELS", tmp_path / "human_labels.jsonl")
+    monkeypatch.setattr(j, "SHEET", tmp_path / "labels_to_fill.csv")
+    sheet = j.export(6)
+    rows = list(csv.DictReader(sheet.read_text(encoding="utf-8-sig").splitlines()))
+    assert len(rows) == 6 and "architecture" not in rows[0]  # labellers are blind to the architecture
+    for i, r in enumerate(rows):
+        r.update(labeller_a_pass="yes", labeller_b_pass="yes" if i % 2 else "no", final_pass="" if i % 2 else "no")
+    with sheet.open("w", encoding="utf-8-sig", newline="") as h:
+        w = csv.DictWriter(h, fieldnames=j.SHEET_COLUMNS)
+        w.writeheader()
+        w.writerows(rows)
+    assert j.import_csv(sheet) == 6

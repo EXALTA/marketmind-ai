@@ -23,5 +23,8 @@
     "max_llm_calls": 12
   },
   "written_by": "Role 1 name",
-  "verified": false
+  "verified": false,
+  "why_this_expected": "one line: why this outcome is correct",
+  "written_on": "YYYY-MM-DD",
+  "verified_by": "Role 4 name"
 }

@@ -17,6 +17,10 @@ jobs:
           cache: pip
           cache-dependency-path: requirements-ci.txt
       - run: pip install -r requirements-ci.txt
+      - name: Source manifest is current (owner, licence, date, SHA-256 for every source)
+        run: python -m marketmind.x1_manifest --check
+      - name: Held-out rules (written by a person, groups, seal)
+        run: python -m eval.x6_golden validate
       - name: Unit, tool, MCP, graph and API tests
         run: python -m pytest -q tests
       - name: Evaluation gate (fails below the thresholds in marketmind/x_config.yaml)

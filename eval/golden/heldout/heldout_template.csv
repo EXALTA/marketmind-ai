@@ -1,0 +1,2 @@
+case_id,group,company,product,audience,channels,objective,tone,outcome,must_cite,must_include_any,must_not_include,max_llm_calls,why_this_expected,written_by,written_on,verified_by,verified
+EXAMPLE_delete_this_row,h01,moseta,<product name exactly as in data_input>,<who the post is for>,WhatsApp;Email,<the request in the customer's own words>,<tone>,published,yes,<word that must appear>;<other word>,<claim that must not appear>,12,<one line: why this outcome is correct>,<your name>,2026-12-01,<checker name>,no

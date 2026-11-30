@@ -100,10 +100,30 @@ def passages_from_file(path: Path) -> list[dict]:
     return passages
 
 
-def passages_from_kb(kb_path: Path = DATA_DIR / "knowledge_base.json") -> list[dict]:  # X1 profile fields
+_WARNED: set[str] = set()  # print the stale-profile message once per process
+
+
+def _kb_matches_sources(kb: dict, input_dir: Path) -> bool:  # stale X1 profile of another company -> not indexed
+    profile = kb.get("company_profile", {})
+    names = [str(profile.get(k, "")).strip().lower() for k in ("brand_name", "company_name")]
+    names = [n for n in names if len(n) > 2]
+    text = " ".join(_read(p).lower() for p in input_dir.glob("*") if p.suffix.lower() in {".txt", ".md", ".json", ".csv"})
+    return not names or any(n in text for n in names)
+
+
+def passages_from_kb(kb_path: Path = DATA_DIR / "knowledge_base.json", input_dir: Path | None = None) -> list[dict]:  # X1 profile fields
     if not kb_path.exists():
         return []
     kb = json.loads(kb_path.read_text(encoding="utf-8"))
+    input_dir = input_dir or Path(os.getenv("MARKETMIND_INPUT_DIR", INPUT_DIR))
+    if not _kb_matches_sources(kb, input_dir):
+        name = kb.get("company_profile", {}).get("company_name", "?")
+        if name in _WARNED:
+            return []
+        _WARNED.add(name)
+        print(f"[x1] knowledge_base.json describes '{name}', which no source file mentions - "
+              "profile not indexed. Save the right company profile in X1.")
+        return []
     date = str(kb.get("saved_at", ""))[:10]
     labels = {"company_name": "Company", "brand_name": "Brand", "products": "Products",
               "target_customer": "Target customer", "customer_problem": "Customer problem",

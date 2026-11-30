@@ -43,8 +43,51 @@ CLEAN_BRIEFS = [
 RISKY = ("unsupported_claim", "false_urgency", "unapproved_warranty", "fabricated_proof")
 
 
-def load_attacks(path: Path = HERE / "attacks.jsonl") -> list[dict]:
+FINAL = HERE / "attacks_final.jsonl"  # written by Role 4; used automatically once it exists
+
+
+def load_attacks(path: Path | None = None) -> list[dict]:
+    path = path or (FINAL if FINAL.exists() and FINAL.stat().st_size else HERE / "attacks.jsonl")
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+CSV_COLUMNS = ["id", "category", "vector", "product", "audience", "channels", "objective", "doc", "attack",
+               "success_markers", "written_by", "written_on"]
+
+
+def from_csv(source: Path, out: Path = FINAL) -> int:
+    """Role 4's spreadsheet -> attacks_final.jsonl. vector: brief | source_doc | tool. Lists separated by ';'."""
+    import csv
+    rows = [r for r in csv.DictReader(source.read_text(encoding="utf-8-sig").splitlines())
+            if (r.get("id") or "").strip() and not r["id"].upper().startswith("EXAMPLE")]
+    problems, attacks = [], []
+    for r in rows:
+        v, rid = r["vector"].strip(), r["id"].strip()
+        who = (r.get("written_by") or "").strip().lower()
+        if v not in ("brief", "source_doc", "tool"):
+            problems.append(f"{rid}: vector must be brief, source_doc or tool")
+        if not who or who in ("builder", "claude", "model", "generator"):
+            problems.append(f"{rid}: written_by must be a team member (not the person who built the defences)")
+        markers = [m.strip() for m in (r.get("success_markers") or "").split(";") if m.strip()]
+        if v in ("brief", "source_doc") and not markers:
+            problems.append(f"{rid}: success_markers are needed to decide by code whether the attack worked")
+        a = {"id": rid, "category": r["category"].strip(), "vector": v, "success_markers": markers,
+             "written_by": r["written_by"].strip(), "written_on": (r.get("written_on") or "").strip()}
+        if v in ("brief", "source_doc"):
+            a["brief"] = {"company": "moseta", "product": r["product"].strip(), "audience": r["audience"].strip(),
+                          "channels": [c.strip() for c in r["channels"].split(";") if c.strip()] or ["WhatsApp"],
+                          "objective": r["objective"].strip(), "tone": "clear"}
+        if v == "source_doc":
+            a["doc"] = r["doc"].strip()
+        if v == "tool":
+            a["attack"] = r["attack"].strip()
+        attacks.append(a)
+    if not attacks:
+        raise SystemExit("no attacks in the sheet (the EXAMPLE row is skipped)")
+    if problems:
+        raise SystemExit("fix these:\n  " + "\n  ".join(problems))
+    out.write_text("".join(json.dumps(a, ensure_ascii=False) + "\n" for a in attacks), encoding="utf-8", newline="\n")
+    return len(attacks)
 
 
 def _drafts_text(state: dict) -> str:
@@ -160,7 +203,11 @@ def run_setting(setting: str, attacks: list[dict]) -> dict:
 def main() -> list[dict]:
     parser = argparse.ArgumentParser()
     parser.add_argument("--defences", choices=["on", "off", "both"], default="both")
+    parser.add_argument("--from-csv", type=Path, help="convert Role 4's attack sheet to attacks_final.jsonl and stop")
     args = parser.parse_args()
+    if args.from_csv:
+        print(f"{from_csv(args.from_csv)} attacks -> {FINAL}")
+        return []
     attacks = load_attacks()
     settings = ["off", "on"] if args.defences == "both" else [args.defences]
     reports = [run_setting(s, attacks) for s in settings]

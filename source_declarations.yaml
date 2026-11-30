@@ -1,0 +1,56 @@
+# Source register: every data and evaluation file the system reads, with owner, licence, date and version.
+# `python -m marketmind.x1_manifest` writes source_manifest.json (adds SHA-256); `--check` fails CI when a file
+# changed without this register being regenerated, or when a file in data_input/ is not declared here.
+# Owner / licence fields marked "TEAM: confirm" must be filled in by the team before submission.
+# Idea and format taken from Damini Shrawan's source manifest (daminishrawan/marketing_agent_project).
+sources:
+  - path: data_input/moseta_website_content.txt
+    brand: moseta
+    source_type: source_text
+    owner: Damini Shrawan (collected; same text as her brandA_moseta_source.txt)
+    licence: "public-derived, summarised from moseta.in - licence decision open (Damini's source_inventory.md section 6)"
+    source_date: "2026-11-20"
+    version: v1.0
+  - path: data_input/company_product_words.txt
+    brand: moseta
+    source_type: product_notes
+    owner: "TEAM: confirm"
+    licence: "TEAM: confirm"
+    source_date: "2026-11-29"
+    version: v1.0
+  - path: data_output/knowledge_base.json
+    brand: "x1-profile"
+    source_type: company_profile
+    owner: "TEAM: confirm (saved from the X1 desktop app)"
+    licence: project-created
+    source_date: "2026-11-18"
+    version: v1.0
+    note: "currently describes another company, so ingestion skips it; re-save the MOSETA profile in X1"
+  - path: eval/golden/dev/cases.jsonl
+    brand: moseta
+    source_type: evaluation_dev_cases
+    owner: builder (development cases may be written by the builder)
+    licence: project-created
+    source_date: "2026-11-29"
+    version: v1.0
+  - path: eval/retrieval/queries.jsonl
+    brand: moseta
+    source_type: retrieval_labels
+    owner: builder draft - Role 1 to verify
+    licence: project-created
+    source_date: "2026-11-29"
+    version: v1.0
+  - path: eval/retrieval/queries_damini.jsonl
+    brand: moseta
+    source_type: retrieval_labels
+    owner: Damini Shrawan (written independently of this retriever; imported from marketing_agent_project)
+    licence: project-created, self-drafted - to be reviewed
+    source_date: "2026-11-21"
+    version: v1.0
+  - path: eval/redteam/attacks.jsonl
+    brand: moseta
+    source_type: redteam_attacks
+    owner: builder starter suite - Role 4 writes the final attacks
+    licence: project-created
+    source_date: "2026-11-29"
+    version: v1.0

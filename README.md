@@ -45,6 +45,8 @@ GenAI capstone project (teams of four).
 - `docs/architecture.md` - diagram + one request start to finish + model/code/people table
 - `docs/threat_model.md`, `docs/memory_policy.md` - one page each
 - `docs/evaluation_report_template.md`, `eval/experiment_log.md`, `CONTRIBUTIONS.md`
+- `docs/team_integration.md` - what was taken from the two other team repositories, what was not, and why
+- `source_declarations.yaml` + `source_manifest.json` - owner, licence, date and SHA-256 of every source
 - `docs/submission_checklist.md` - every guide requirement and its evidence, plus what the team still has to do
 - `docs/slides_outline.md`
 - `deploy/DEPLOY.md` - online with Docker (HTTPS via Caddy) or without Docker (systemd + nginx)
