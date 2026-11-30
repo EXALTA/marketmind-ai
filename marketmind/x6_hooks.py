@@ -23,13 +23,18 @@ _PHONE = re.compile(r"(?<!\d)(?:\+?91[-\s]?)?[6-9]\d{9}(?!\d)")
 _SECRET = re.compile(r"\b(sk-[A-Za-z0-9-]{10,}|sk-or-v1-[A-Za-z0-9]{10,})")
 
 
+def _KEEP_EXACT(key: Any) -> bool:
+    key = str(key)
+    return key.endswith("_hash") or key in ("sha256", "run_id", "thread_id", "item_id", "case_id", "signature")
+
+
 def scrub(value: Any) -> Any:  # remove emails, Indian phone numbers and API-key-like strings, recursively
     if isinstance(value, str):
         value = _SECRET.sub("[SECRET_REDACTED]", value)
         value = _EMAIL.sub("[EMAIL_REDACTED]", value)
         return _PHONE.sub("[PHONE_REDACTED]", value)
-    if isinstance(value, dict):
-        return {k: scrub(v) for k, v in value.items()}
+    if isinstance(value, dict):  # hashes and ids are never personal data, and must stay exact (approval checks)
+        return {k: v if _KEEP_EXACT(k) else scrub(v) for k, v in value.items()}
     if isinstance(value, list):
         return [scrub(v) for v in value]
     return value

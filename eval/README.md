@@ -3,11 +3,12 @@
 | Use for the final evaluation | Path |
 |---|---|
 | Development cases (tuning allowed) | `golden/dev/cases.jsonl` (20, verified) |
-| Held-out cases (written by Role 1, never seen while tuning) | `golden/heldout/cases.jsonl` - **to be added, 40+ verified** |
-| Retrieval labels | `retrieval/queries.jsonl` (32, `verified: false` until Role 1 checks them) |
-| Red-team attacks | `redteam/attacks.jsonl` (32 starter attacks; final suite written by Role 4) |
+| Held-out cases (written by Role 1, never seen while tuning) | `golden/heldout/cases.jsonl` - **to be added, 40+ verified**; fill `golden/heldout/heldout_template.csv`, then `x6_golden from-csv / validate / seal` |
+| Retrieval labels | `retrieval/queries.jsonl` (32, builder draft, `verified: false` until Role 1 checks them); `retrieval/queries_damini.jsonl` (12, written by Damini independently) |
+| Red-team attacks | `redteam/attacks.jsonl` (32 starter); final suite by Role 4 in `redteam/attacks_final.jsonl` from `attacks_template.csv` (used automatically once present) |
 | Experiments E1-E4 | `experiments/*.yaml` run by `x6_experiments.py` |
 | CI gate | `x6_eval_gate.py` (dev + retrieval + red team defences-on + held-out when verified) |
+| Judge calibration | `x6_judge.py export` -> `judge/labels_to_fill.csv` (two labellers, blind) -> `import-csv` -> `calibrate` |
 | Results | `results/` (created by the runs) and `experiment_log.md` |
 
 `legacy/` holds the v1 desktop files (`golden_set.jsonl`, `golden_set1.jsonl`, `red_team_cases.jsonl`, old README).

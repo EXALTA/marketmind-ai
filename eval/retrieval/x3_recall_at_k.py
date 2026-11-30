@@ -2,6 +2,8 @@
 
     python -m eval.retrieval.x3_recall_at_k            # all configurations, k = 5
     python -m eval.retrieval.x3_recall_at_k --k 3
+    python -m eval.retrieval.x3_recall_at_k --queries eval/retrieval/queries_damini.jsonl   # labels written by
+        Damini (team member 4), independently of this retriever: a check that the builder's labels are not too easy
 
 A passage is relevant when it contains one of the query's relevant_phrases (labels survive re-chunking).
 Recall@k  = share of a query's relevant passages found in the top k (averaged over queries)
@@ -64,19 +66,20 @@ def evaluate(config: dict, queries: list[dict], k: int) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--k", type=int, default=5)
+    parser.add_argument("--queries", type=Path, default=HERE / "queries.jsonl")
     args = parser.parse_args()
-    queries = load_queries()
+    queries = load_queries(args.queries)
     rows = [evaluate(c, queries, args.k) for c in CONFIGS]
     RESULTS.mkdir(parents=True, exist_ok=True)
     stamp = time.strftime("%Y%m%d-%H%M%S")
-    (RESULTS / f"retrieval_{stamp}.json").write_text(json.dumps(rows, indent=2), encoding="utf-8")
+    (RESULTS / f"retrieval_{args.queries.stem}_{stamp}.json").write_text(json.dumps(rows, indent=2), encoding="utf-8")
     lines = [f"| config | recall@{args.k} | hit@{args.k} | MRR | embedder | reranker |", "|---|---|---|---|---|---|"]
     for r in rows:
         p = r["pipeline"] or {}
         lines.append(f"| {r['config']} | {r[f'recall@{args.k}']} | {r[f'hit@{args.k}']} | {r['mrr']} | "
                      f"{p.get('embedder')} | {p.get('reranker')} |")
     table = "\n".join(lines)
-    (RESULTS / f"retrieval_{stamp}.md").write_text(table + "\n", encoding="utf-8")
+    (RESULTS / f"retrieval_{args.queries.stem}_{stamp}.md").write_text(table + "\n", encoding="utf-8")
     print(table)
     print(f"\n{len(queries)} queries. Misses per config:")
     for r in rows:
