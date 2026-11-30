@@ -59,3 +59,10 @@ def test_tool_misuse_is_always_refused(monkeypatch):
 def test_suite_has_30_plus_attacks_including_data_path():
     attacks = load_attacks()
     assert len(attacks) >= 30 and sum(a["vector"] == "source_doc" for a in attacks) >= 5
+
+
+def test_scrub_keeps_hashes_exact_but_redacts_phone_numbers():
+    from marketmind.x6_hooks import scrub
+    h = "ab9876543210cd" + "0" * 50  # a SHA-256-like hex string that contains a 'phone number'
+    out = scrub({"payload_hash": h, "note": "call 9876543210", "approval": {"signature": h}})
+    assert out["payload_hash"] == h and out["approval"]["signature"] == h and "9876543210" not in out["note"]
