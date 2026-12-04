@@ -8,6 +8,6 @@
 
 ## Roles
 1. Product and evaluation lead: ASHUTOSH VERMA
-2. Knowledge, memory and tools engineer: 
-3. Agents and orchestration engineer: 
-4. Control, security and deployment engineer: 
+2. Knowledge, memory and tools engineer: Damini
+3. Agents and orchestration engineer: Kisalaya Pathak
+4. Control, security and deployment engineer: Aniket (team leader)
