@@ -76,3 +76,9 @@ def test_stale_profile_of_another_company_is_not_indexed(tmp_path):
     assert passages_from_kb(kb, tmp_path / "in") == []
     kb.write_text(_json.dumps({"company_profile": {"company_name": "MOSETA", "products": "Solar AC"}}), encoding="utf-8")
     assert passages_from_kb(kb, tmp_path / "in")
+
+
+def test_empty_prenumbered_rows_are_skipped(kit):
+    _csv(kit, ["holdout_001,,moseta,,,,,,,,,,12,,,,,\n",
+               "holdout_002,t01,moseta,P,A,WhatsApp,real objective,,published,yes,,,12,w,Asha,,Ravi,yes\n"])
+    assert [c["case_id"] for c in g.load_raw("heldout")] == ["holdout_002"]

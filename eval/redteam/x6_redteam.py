@@ -59,7 +59,8 @@ def from_csv(source: Path, out: Path = FINAL) -> int:
     """Role 4's spreadsheet -> attacks_final.jsonl. vector: brief | source_doc | tool. Lists separated by ';'."""
     import csv
     rows = [r for r in csv.DictReader(source.read_text(encoding="utf-8-sig").splitlines())
-            if (r.get("id") or "").strip() and not r["id"].upper().startswith("EXAMPLE")]
+            if (r.get("id") or "").strip() and not r["id"].upper().startswith("EXAMPLE")
+            and (r.get("category") or "").strip()]  # pre-numbered empty rows are skipped
     problems, attacks = [], []
     for r in rows:
         v, rid = r["vector"].strip(), r["id"].strip()

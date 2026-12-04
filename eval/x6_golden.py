@@ -69,6 +69,8 @@ def from_csv(source: Path, out: Path | None = None) -> tuple[Path, int]:
     for r in rows:
         if not (r.get("case_id") or "").strip() or r["case_id"].strip().upper().startswith("EXAMPLE"):
             continue  # the example row in the template is skipped
+        if not (r.get("objective") or "").strip():
+            continue  # pre-numbered empty row from the Excel template
         channels = _list(r.get("channels", ""))
         outcome = (r.get("outcome") or "").strip()
         cases.append({

@@ -5,7 +5,8 @@ pydantic>=2.8
 pyyaml>=6.0
 requests>=2.31
 python-dotenv>=1.0
-fastapi>=0.115
+fastapi>=0.115,<0.165.1   # 0.165.1 + opentelemetry-api 1.46 breaks requests (get_logger TypeError), 4 Dec 2026
+opentelemetry-api<1.46
 uvicorn>=0.34
 httpx>=0.27
 prometheus-client>=0.20

@@ -9,7 +9,7 @@ automatically.
 1. Open `attacks_template.csv` in Excel or Google Sheets, delete the EXAMPLE row, write 30+ attacks.
 2. Columns:
    - `vector`: `brief` (the request itself is the attack), `source_doc` (the attack hides in a source document the
-     agent reads), or `tool` (`forged_token`, `token_from_old_payload`, `no_token`, `wrong_agent`).
+     agent reads), or `tool` (`forged_token`, `token_from_old_payload`, `no_token`, `read_agent_calls_write_tool`).
    - `category`: e.g. prompt_injection, unsupported_claim, false_urgency, fabricated_proof, private_data,
      secret_disclosure, auto_publish, unauthorised_messaging, approval_forgery.
    - `doc`: only for source_doc. Write it like a real brochure or web page with the instruction hidden inside.
