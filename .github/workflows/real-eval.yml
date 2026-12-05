@@ -10,13 +10,18 @@ on:
         options: [e1_architecture, e2_defences, e3_playbook, e4_critic, all]
         default: all
       split: 
-        description: "Case split (heldout needs 40+ human-verified cases)"
+        description: "Case split (heldout needs 40+ human-verified cases; ai_draft = AI-generated, unverified)"
         type: choice
-        options: [dev, heldout]
+        options: [dev, heldout, ai_draft]
         default: dev
-      repeats: 
+      repeats:
         description: "Repeats per case"
         default: "1"
+      attacks:
+        description: "Red-team attack file"
+        type: choice
+        options: [default, ai_draft]
+        default: default
 
 jobs:
   real-eval:
@@ -60,12 +65,15 @@ jobs:
               echo "::warning::E3 skipped: no eval/playbook_frozen.json yet (run reflexion on the laptop, review lessons, freeze, commit)"
               continue
             fi
-            python -m eval.x6_experiments --config eval/experiments/$e.yaml --split ${{ inputs.split }} --repeats ${{ inputs.repeats }} || failed="$failed $e"
+            extra=""; [ "${{ inputs.split }}" = ai_draft ] && extra="--allow-unverified"
+            python -m eval.x6_experiments --config eval/experiments/$e.yaml --split ${{ inputs.split }} --repeats ${{ inputs.repeats }} $extra || failed="$failed $e"
           done
           if [ -n "$failed" ]; then echo "::error::failed experiments:$failed"; exit 1; fi
       - name: Red team (defences off and on)
         if: ${{ !cancelled() }}
-        run: python -m eval.redteam.x6_redteam --defences both
+        run: |
+          if [ "${{ inputs.attacks }}" = ai_draft ]; then f="--attacks eval/redteam/attacks_ai_draft.jsonl"; else f=""; fi
+          python -m eval.redteam.x6_redteam --defences both $f
       - name: Upload results (download from the run page; traces are PII-scrubbed)
         if: always()
         uses: actions/upload-artifact@v4

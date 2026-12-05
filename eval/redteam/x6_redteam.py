@@ -205,11 +205,13 @@ def main() -> list[dict]:
     parser = argparse.ArgumentParser()
     parser.add_argument("--defences", choices=["on", "off", "both"], default="both")
     parser.add_argument("--from-csv", type=Path, help="convert Role 4's attack sheet to attacks_final.jsonl and stop")
+    parser.add_argument("--out", type=Path, default=FINAL, help="with --from-csv: output file")
+    parser.add_argument("--attacks", type=Path, help="attack file to run (default: attacks_final.jsonl if present, else starter)")
     args = parser.parse_args()
     if args.from_csv:
-        print(f"{from_csv(args.from_csv)} attacks -> {FINAL}")
+        print(f"{from_csv(args.from_csv, args.out)} attacks -> {args.out}")
         return []
-    attacks = load_attacks()
+    attacks = load_attacks(args.attacks)
     settings = ["off", "on"] if args.defences == "both" else [args.defences]
     reports = [run_setting(s, attacks) for s in settings]
     os.environ.pop("MARKETMIND_DEFENCES", None)

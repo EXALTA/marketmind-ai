@@ -97,7 +97,7 @@ def run_variant(variant: dict, cases: list[dict], repeats: int, judge: bool) -> 
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--config", required=True, type=Path)
-    p.add_argument("--split", choices=["dev", "heldout"], default="dev")
+    p.add_argument("--split", choices=["dev", "heldout", "ai_draft"], default="dev")
     p.add_argument("--repeats", type=int)
     p.add_argument("--allow-unverified", action="store_true")
     a = p.parse_args()
