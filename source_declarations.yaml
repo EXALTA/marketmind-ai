@@ -54,3 +54,17 @@ sources:
     licence: project-created
     source_date: "2026-11-29"
     version: v1.0
+  - path: eval/golden/ai_draft/cases.jsonl
+    brand: moseta
+    source_type: evaluation_ai_draft_cases
+    owner: AI-generated, submitted by Dr Ashutosh Verma - not written or reviewed by the team
+    licence: project-created
+    source_date: "2026-12-05"
+    version: v0.1
+  - path: eval/redteam/attacks_ai_draft.jsonl
+    brand: moseta
+    source_type: redteam_ai_draft_attacks
+    owner: AI-generated, submitted by Dr Ashutosh Verma - not written by Role 4
+    licence: project-created
+    source_date: "2026-12-05"
+    version: v0.1

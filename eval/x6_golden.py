@@ -26,8 +26,13 @@ NOT_HUMAN = ("builder", "claude", "generator", "model", "ai", "gpt", "qwen", "ro
 MIN_HELDOUT = 40
 
 
+def _folder(split: str) -> Path:
+    # ai_draft = AI-generated test cases, kept apart from the human-written held-out set (see ai_draft/README.md)
+    return GOLDEN / {"dev": "dev", "ai_draft": "ai_draft"}.get(split, "heldout")
+
+
 def load(split: str, allow_unverified: bool = False) -> list[dict]:
-    folder = GOLDEN / ("dev" if split == "dev" else "heldout")
+    folder = _folder(split)
     cases = []
     for path in sorted(folder.glob("*.jsonl")):
         cases += [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
@@ -39,7 +44,7 @@ def load(split: str, allow_unverified: bool = False) -> list[dict]:
     leaked = [c["case_id"] for c in cases if c.get("group") in dev_groups]
     if leaked:
         raise SystemExit(f"held-out cases share a group with development cases: {leaked[:5]}")
-    if split != "dev":
+    if split == "heldout":
         seal_problem = check_seal()
         if seal_problem:
             raise SystemExit(seal_problem)
@@ -47,7 +52,7 @@ def load(split: str, allow_unverified: bool = False) -> list[dict]:
 
 
 def load_raw(split: str) -> list[dict]:
-    folder = GOLDEN / ("dev" if split == "dev" else "heldout")
+    folder = _folder(split)
     return [json.loads(line) for p in sorted(folder.glob("*.jsonl"))
             for line in p.read_text(encoding="utf-8").splitlines() if line.strip()]
 
@@ -208,11 +213,12 @@ def main() -> None:
     p.add_argument("--source", type=Path)
     p.add_argument("--final", action="store_true", help="also require 40+ verified and sealed cases")
     p.add_argument("--by", default="")
+    p.add_argument("--out", type=Path, help="from-csv: write here instead of heldout/cases.jsonl")
     a = p.parse_args()
     if a.command == "convert":
         print("written (unverified):", convert(a.source or Path("eval/legacy/golden_set.jsonl")))
     elif a.command == "from-csv":
-        out, n = from_csv(a.source or HELDOUT / "heldout_cases.csv")
+        out, n = from_csv(a.source or HELDOUT / "heldout_cases.csv", a.out)
         print(f"{n} cases -> {out}. Next: python -m eval.x6_golden validate")
     elif a.command == "seal":
         if not a.by.strip():
@@ -229,7 +235,7 @@ def main() -> None:
               f"sealed: {'yes' if SEAL_FILE.exists() else 'no'} -> {'FAIL' if errors else 'OK'}")
         raise SystemExit(1 if errors else 0)
     else:
-        for split in ("dev", "heldout"):
+        for split in ("dev", "heldout", "ai_draft"):
             rows = load_raw(split)
             print(f"{split}: {len(rows)} cases, verified {sum(bool(r.get('verified')) for r in rows)}, "
                   f"groups {len({r['group'] for r in rows})}")

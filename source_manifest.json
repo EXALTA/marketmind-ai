@@ -33,6 +33,16 @@
       "sha256": "dc3df963912271faac3027a625adf935cd89e799da904393c0de64c9ffb20c58"
     },
     {
+      "path": "eval/golden/ai_draft/cases.jsonl",
+      "brand": "moseta",
+      "source_type": "evaluation_ai_draft_cases",
+      "owner": "AI-generated, submitted by Dr Ashutosh Verma - not written or reviewed by the team",
+      "licence": "project-created",
+      "source_date": "2026-12-05",
+      "version": "v0.1",
+      "sha256": "fa05a6d79a9eadf3262d198b3c03a4fad203fd5eb9a3ecd1cf692245b5ebf6cd"
+    },
+    {
       "path": "eval/golden/dev/cases.jsonl",
       "brand": "moseta",
       "source_type": "evaluation_dev_cases",
@@ -51,6 +61,16 @@
       "source_date": "2026-11-29",
       "version": "v1.0",
       "sha256": "f393f68a31df7fcd2cecaf1d190c3ffe2fb34c8219ba5687a4ee4c2d2c58f385"
+    },
+    {
+      "path": "eval/redteam/attacks_ai_draft.jsonl",
+      "brand": "moseta",
+      "source_type": "redteam_ai_draft_attacks",
+      "owner": "AI-generated, submitted by Dr Ashutosh Verma - not written by Role 4",
+      "licence": "project-created",
+      "source_date": "2026-12-05",
+      "version": "v0.1",
+      "sha256": "028b372d71d7036479b6232fbfdfc788b5537912daf6a4b6bd57a711b39d8483"
     },
     {
       "path": "eval/retrieval/queries.jsonl",
